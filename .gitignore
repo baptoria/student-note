@@ -1,0 +1,10 @@
+# Only the release files below belong in this static Pages repository.
+# All other files, including backup JSON/TXT, CSV, ZIP and test fixtures, stay local.
+*
+!/.gitignore
+!/README.md
+!/index.html
+!/manifest.json
+!/sw.js
+!/icon-192.png
+!/icon-512.png

@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#215dd9">
+<meta name="mobile-web-app-capable" content="yes">
+<title>학생관리</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{
+  --bg:#f3f4f6;--surface:#fff;--border:#e5e7eb;--text:#111827;--sub:#6b7280;--faint:#9ca3af;
+  --primary:#215dd9;--primary-bg:#eff6ff;--primary-bd:#bfdbfe;
+  --green:#15803d;--green-bg:#dcfce7;--green-bd:#86efac;
+  --amber:#b45309;--amber-bg:#fef3c7;--amber-bd:#fcd34d;
+  --red:#b91c1c;--red-bg:#fee2e2;--red-bd:#fca5a5;
+  --violet:#6d28d9;--violet-bg:#ede9fe;
+  --radius:14px;--nav-h:62px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  font-size:15px;line-height:1.45;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none;padding:0}
+input,select,textarea{font-size:16px}
+.hidden{display:none!important}
+
+/* 헤더 */
+.app-header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.header-title{font-size:18px;font-weight:700;margin:0}
+.save-status{font-size:12px;color:var(--faint);white-space:nowrap}
+.save-status.saving{color:var(--amber)}
+.save-status.error{color:var(--red);font-weight:700}
+.banner{display:none;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;font-size:13px;
+  background:var(--amber-bg);color:#92400e;border-bottom:1px solid #fde68a}
+.banner.show{display:flex}
+.banner button{background:#d97706;color:#fff;font-weight:700;font-size:12px;padding:7px 10px;border-radius:8px;white-space:nowrap}
+
+main{max-width:640px;margin:0 auto;padding:12px 12px calc(var(--nav-h) + 90px + env(safe-area-inset-bottom))}
+.view{display:none}.view.active{display:block}
+
+/* 공용 */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--bg);color:var(--sub);white-space:nowrap}
+.badge.makeup{background:var(--violet-bg);color:var(--violet)}
+.badge.time{background:var(--primary-bg);color:var(--primary)}
+.badge.warn{background:var(--red-bg);color:var(--red)}
+.badge.saved{background:var(--green-bg);color:var(--green);opacity:0;transition:opacity .25s}
+.badge.saved.show{opacity:1}
+.chip{padding:7px 11px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--sub);white-space:nowrap}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip.soft.active{background:var(--primary-bg);border-color:var(--primary-bd);color:var(--primary)}
+.chip-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+.chip-wrap{display:flex;flex-wrap:wrap;gap:6px}
+.input,.select,.textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:#fff;min-height:42px}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,.13)}
+.textarea{min-height:72px;resize:vertical}
+.label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 5px}
+.empty{text-align:center;color:var(--faint);padding:34px 10px;font-size:14px}
+.btn{min-height:44px;border-radius:12px;font-weight:700;padding:0 14px;white-space:nowrap;flex:none;border:1px solid var(--border);background:var(--surface)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.danger{color:var(--red);border-color:var(--red-bd)}
+.btn.block{width:100%;margin-bottom:8px;flex:auto}
+.row{display:flex;gap:8px;align-items:center}
+.fab{position:fixed;right:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:20;
+  background:var(--primary);color:#fff;height:48px;padding:0 18px;border-radius:99px;font-weight:700;
+  box-shadow:0 4px 14px rgba(37,99,235,.35)}
+
+/* 날짜 바 */
+.date-bar{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-bottom:10px}
+.icon-btn{width:40px;height:40px;border-radius:10px;background:var(--bg);font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.date-center{flex:1;text-align:center;position:relative}
+.date-label{font-size:16px;font-weight:700}
+.date-picker{position:absolute;inset:0;opacity:0;width:100%}
+.today-pill{margin-left:6px;padding:3px 9px;border-radius:99px;background:var(--primary-bg);color:var(--primary);font-size:12px;font-weight:700;position:relative;z-index:2}
+/* 학생 카드 */
+.seg{display:grid;gap:6px}
+.seg.c3{grid-template-columns:repeat(3,1fr)}
+.seg.c4{grid-template-columns:repeat(4,1fr)}
+.seg-btn{min-height:40px;border-radius:10px;font-size:13.5px;font-weight:700;border:1px solid var(--border);background:var(--surface);color:var(--sub)}
+.seg-btn.g{background:var(--green-bg);border-color:var(--green-bd);color:var(--green)}
+.seg-btn.a{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber)}
+.seg-btn.r{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
+.seg-btn.n{background:#e5e7eb;border-color:#d1d5db;color:#374151}
+.info-line{margin-top:10px;padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:13px;color:#334155}
+.info-line b{color:var(--text)}
+.rate-row{display:flex;gap:6px;margin-top:6px;align-items:center}
+.rate-row .chip{padding:6px 9px}
+.rate-input{width:72px;min-height:34px;padding:5px 8px;border:1px solid var(--border);border-radius:8px}
+.more-btn{margin-top:12px;font-size:13px;font-weight:700;color:var(--sub);padding:6px 0}
+.more-box{border-top:1px solid var(--border);margin-top:6px;padding-top:2px}
+.stars{display:flex;gap:4px}
+.star{font-size:28px;line-height:1;color:#d1d5db;padding:2px 3px}
+.star.on{color:#f59e0b}
+.test-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--primary-bg);color:var(--primary);font-size:13px;font-weight:600}
+.test-chip button{color:var(--primary);font-size:12px}
+.card-foot{display:flex;justify-content:flex-end;margin-top:10px}
+.link{font-size:12.5px;color:var(--sub);padding:4px 6px}
+.link.danger{color:var(--red)}
+
+/* 학생 목록 */
+.list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px}
+.list-item .sub{font-size:12px;color:var(--sub);margin-top:2px}
+.sched{font-size:12px;color:var(--primary);font-weight:700;text-align:right}
+
+/* 달력 */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-dow{font-size:12px;color:var(--sub);font-weight:700;padding-bottom:4px}
+.cal-cell{height:42px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13.5px}
+.cal-cell.today{border:1px solid var(--primary)}
+.cal-cell.sel{background:var(--primary);color:#fff;font-weight:700}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--primary);margin-top:2px}
+.cal-cell.sel .dot{background:#fff}
+
+/* 관리 */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 12px}
+.stat .k{font-size:12px;color:var(--sub)}
+.stat .v{font-size:19px;font-weight:700;margin-top:2px}
+.note-sm{font-size:12.5px;color:var(--sub);margin:4px 0 10px}
+
+/* 하단 탭 */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr)}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--faint)}
+.nav-btn .ico{font-size:19px;line-height:1}
+.nav-btn.active{color:var(--primary)}
+
+/* 시트(모달) */
+.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(17,24,39,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+#editSheet{z-index:60}
+.sheet{background:var(--surface);width:100%;max-width:640px;max-height:92vh;border-radius:18px 18px 0 0;
+  padding:14px 14px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet.tall{height:92vh}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sheet-title{font-size:17px;font-weight:700;margin:0}
+.close-x{font-size:22px;padding:2px 8px;color:var(--sub)}
+.day-rows{display:grid;gap:6px}
+.day-row{display:flex;align-items:center;gap:8px}
+.day-toggle{width:46px;height:40px;border-radius:10px;border:1px solid var(--border);font-weight:700;color:var(--sub);flex:none}
+.day-toggle.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.day-row input{flex:1}
+.day-row input:disabled{background:var(--bg);color:var(--faint)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:12px;padding:4px;margin-bottom:12px}
+.tab{min-height:36px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--sub)}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tl-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left;background:var(--surface)}
+.tl-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.tl-line{font-size:13px;margin-top:4px;color:#374151}
+.tl-memo{font-size:13px;background:#f9fafb;border-radius:8px;padding:7px 9px;margin-top:6px;white-space:pre-wrap}
+.check-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.report-text{min-height:300px;font-size:14px;line-height:1.55}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--nav-h) + 76px + env(safe-area-inset-bottom));
+  z-index:80;background:rgba(17,24,39,.92);color:#fff;padding:10px 16px;border-radius:99px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:all .2s;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* 출석부 */
+:root{--bg:#f3f6fb;--text:#142640;--sub:#566a83;--faint:#687d96;--border:#dce5f0;--primary:#215dd9;--primary-bg:#eaf1ff;--nav-h:66px}
+body{letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
+input,textarea,select{min-width:0}
+button{touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+button:active{filter:brightness(.94)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;vertical-align:middle;flex:none}
+.app-header{padding:0;padding-top:env(safe-area-inset-top)}
+.header-row,.date-bar,.nav-inner{max-width:640px;margin:auto}
+.header-row{padding:11px 16px;min-height:60px}
+.header-title{display:flex;align-items:center;gap:9px;font-size:20px;letter-spacing:-.04em}
+.brand{width:30px;height:30px;border-radius:9px;background:var(--primary);display:grid;place-items:center;color:white}
+#dayCount{font-size:14px;font-weight:600;color:var(--sub)}
+#addMakeupBtn{margin-left:auto;padding:0 13px;min-height:40px;border-radius:11px;background:var(--primary-bg);color:var(--primary);font-weight:700}
+.save-status:empty{display:none}
+.date-bar{border:0;border-radius:0;padding:0 14px 9px;gap:3px}
+.date-center{flex:none;width:auto;min-width:110px;padding:9px 3px;line-height:1.3}
+.date-label{font-size:15.5px}
+.date-picker{cursor:pointer;height:100%;min-width:0}
+.date-picker::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.date-bar .icon-btn{background:none;color:var(--sub);width:34px}
+#wallClock{margin-left:auto;color:var(--sub);font-size:16px;font-weight:650;display:flex;align-items:center;gap:6px}
+#wallClock svg{width:17px;height:17px}
+.today-pill{margin-left:auto;min-height:36px;padding:0 12px;font-size:14px}
+.past-day .date-label{color:#a64d00}
+main{padding-top:0}
+.view:not(#view-today){padding-top:14px}
+.nav{display:block}
+.nav-inner{height:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+.nav-btn{font-size:12px;color:var(--sub);gap:5px}
+.nav-btn svg{width:22px;height:22px}
+.bus{color:var(--primary);width:19px;height:19px;vertical-align:-3px}
+.group-title{display:flex;align-items:center;gap:7px;padding:16px 5px 10px;font-size:16px;font-weight:700}
+.count{font-size:14px;color:var(--sub);font-weight:500}
+.roll-group,.finished{background:white;border:1px solid #e1e8f3;border-radius:16px;overflow:hidden}
+.roll-line{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.94fr) minmax(0,1.16fr);align-items:center;text-align:left;flex:1;min-width:0;align-self:stretch}
+.roll-head{display:flex;padding:16px 10px 10px 5px;gap:6px}
+.roll-head .roll-line{font-size:16px;font-weight:700;gap:0}
+.roll-head .count{margin-left:5px}
+.roll-head small{font-size:12.5px;font-weight:500;text-align:center;color:var(--sub)}
+.roll-row{margin:0 11px;display:flex;align-items:center;gap:5px;min-height:64px}
+.roll-row+.roll-row{border-top:1px solid #e7edf4}
+.roll-row.short{min-height:54px}
+.roll-name{font-size:16px;letter-spacing:-.045em;line-height:1.35;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.roll-name .bus{margin-left:5px}
+.roll-name small{display:block;font-size:11.5px;color:var(--sub);font-weight:500;margin-top:3px}
+.roll-name .mk{color:var(--violet)}
+.stamp,.duration,#wallClock,.time-info{font-variant-numeric:tabular-nums}
+.stamp,.duration{font-size:15.5px;text-align:center;white-space:nowrap}
+.stamp{color:var(--sub)}
+.duration{font-weight:700}
+.warm{color:#bc5300}.hot{color:#cf3038}
+.roll-action{background:#eff4fd;color:var(--primary);border-radius:11px;font-weight:700;min-height:44px}
+.roll-action,.roll-gap{width:68px;flex:none}
+.roll-action.arrive{background:var(--primary);color:white}
+.planned{text-align:left;grid-column:2/4;padding-left:10px;font-size:14px}
+.finished{margin-top:16px}
+.finished summary{padding:17px 14px;list-style:none;font-weight:700;color:var(--sub);cursor:pointer;display:flex;gap:8px;align-items:center}
+.finished summary::-webkit-details-marker{display:none}
+.finished summary svg{margin-left:auto}
+.finished[open] summary svg{transform:rotate(180deg)}
+.finished[open] summary{border-bottom:1px solid var(--border)}
+.finished .roll-line{grid-template-columns:1fr 1.3fr 1fr}
+.finished .stamp{font-size:14px}
+.finished .duration{text-align:right;font-size:14px;color:var(--sub)}
+#sessionSheet .sheet{padding:10px 19px calc(14px + env(safe-area-inset-bottom));max-height:93vh;max-height:93dvh;overscroll-behavior:contain;border-radius:23px 23px 0 0}
+#sessionSheet .sheet:before{content:'';display:block;width:45px;height:4px;background:#d7dfe9;border-radius:4px;margin:0 auto 10px}
+#sessionSheet .sheet-head{align-items:center;margin-bottom:12px}
+#sessionTitle{display:flex;gap:8px;align-items:center;font-size:21px;flex-wrap:wrap}
+#sessionTitle .badge{font-size:13px}
+#sessionSheet .close-x{padding:4px 7px}
+.time-info{display:flex;align-items:center;gap:10px;padding:8px 11px;background:var(--bg);border-radius:12px;font-size:14px;font-weight:650;flex-wrap:wrap}
+.time-info button,.copy-link{color:var(--primary);font-weight:650;font-size:13px;min-height:36px}
+.time-info button{margin-left:auto}
+.time-info svg{width:16px;height:16px;color:var(--sub);margin-right:4px}
+.switch-row{display:flex;gap:10px;min-height:56px;align-items:center;width:100%;font-weight:500;border-bottom:1px solid #e8edf4}
+.switch-row input,.switch-row .switch{display:block;flex:none;appearance:none;width:46px;height:27px;margin:0 0 0 auto;border-radius:20px;background:#b5c2d3;padding:3px;cursor:pointer}
+.switch-row input:checked,.switch-row[aria-checked=true] .switch{background:var(--primary)}
+.switch-row input:before,.switch-row .switch:before{content:'';display:block;border-radius:50%;height:21px;width:21px;background:white;transition:transform .16s}
+.switch-row input:checked:before,.switch-row[aria-checked=true] .switch:before{transform:translateX(19px)}
+#sessionSheet .label{font-size:14.5px;color:var(--text);margin:15px 0 8px}
+#sessionSheet .seg-btn{background:var(--bg);border:0;min-height:44px;font-size:14px}
+#sessionSheet .seg-btn.g{background:#e3f6ef;color:#087861}
+#sessionSheet .seg-btn.a{background:#fff0d6;color:#a74c00}
+#sessionSheet .seg-btn.r{background:#fee2e2;color:#ae2835}
+#sessionSheet .seg-btn.n{background:#dce4ef;color:#263c58}
+#sessionSheet .seg-btn[data-act=hw][aria-pressed=true]{background:var(--primary);color:#fff}
+#sessionSheet .info-line{background:#f0f5ff;border:0;margin:17px 0 9px;padding:12px 14px;overflow-wrap:anywhere}
+#sessionSheet .info-line b{display:block;font-weight:650;font-size:15px;margin-top:5px}
+.hw-title{display:flex;justify-content:space-between;color:var(--primary);font-weight:700}
+.hw-title span{font-weight:400;color:var(--sub)}
+.progress-heading{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:9px 0 4px}
+#sessionSheet .progress-heading .label{margin:0}
+#sessionSheet .input{min-height:46px;border-color:#cfd9e6}
+.more-btn{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:14.5px;padding:17px 0;margin-top:18px;border-top:1px solid #e5ecf4}
+.more-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.rate-row{flex-wrap:wrap}
+.rate-row .chip{min-height:38px}
+.rate-input{flex:1;min-width:66px;max-width:110px}
+.session-footer{border-top:1px solid var(--border);padding-top:10px}
+#sessionSave{color:#087861;font-weight:600;font-size:13px;min-height:22px;margin-bottom:7px}
+#sessionSave.error{color:var(--red)}
+#sessionSave.pending,#sessionSave.saving{color:var(--amber)}
+#sessionSheet .session-footer .btn{margin:0;min-height:48px}
+#timeSheet{z-index:65}
+#timeSheet .row>*{flex:1;min-width:0}
+.notice{display:flex;align-items:center;justify-content:space-between;gap:12px;position:fixed;bottom:calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:608px;left:50%;transform:translateX(-50%);background:#152941;color:white;padding:6px 14px;border-radius:12px;z-index:42;font-size:14px;box-shadow:0 5px 20px #21325025}
+.notice button{color:#b3dcff;font-weight:700;white-space:nowrap;min-height:40px}
+.sheet{overscroll-behavior:contain}
+.sheet-bg{overscroll-behavior:contain}
+.banner{font-size:12.5px;padding:5px 13px}
+#undoRestoreBtn{white-space:normal}
+.tag-wrap,.chip-wrap,.test-chip,.chip{max-width:100%}
+.chip-wrap .chip{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:370px){
+ .roll-row{margin:0 8px;gap:3px}.roll-action,.roll-gap{width:55px;font-size:14px}
+ .roll-name{font-size:14.5px}.roll-name .bus{margin-left:2px;width:16px}
+ .stamp,.duration{font-size:13.5px}.roll-head small{font-size:11.5px}
+ .roll-head .roll-line{font-size:14px}.roll-head .count{font-size:12px;margin-left:3px}
+ #sessionSheet .sheet{padding-left:13px;padding-right:13px}
+ .header-row{gap:4px;padding:9px 11px}.header-title{gap:6px;font-size:17px}.brand{width:25px;height:25px}
+ #dayCount{font-size:12px}#addMakeupBtn{padding:0 10px;font-size:13px}
+ .time-info{gap:6px;font-size:13px}.finished .stamp,.finished .duration{font-size:12px}
+ .date-bar{padding-left:9px;padding-right:9px}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-row">
+    <h1 class="header-title"><span class="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5z M9 3v18 M12 12l2 2 3-5"/></svg></span><span id="headerTitle">오늘 수업</span><span id="dayCount"></span></h1>
+    <span class="save-status" id="saveStatus" role="status"></span>
+    <button id="addMakeupBtn">＋ 보강</button>
+  </div>
+    <div class="date-bar" id="dayBar">
+      <button class="icon-btn" id="prevDay" aria-label="이전 날짜"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="date-center">
+        <span class="date-label" id="dateLabel"></span>
+        
+        <input type="date" class="date-picker" id="datePicker" aria-label="날짜 선택">
+      </div>
+      <button class="icon-btn" id="nextDay" aria-label="다음 날짜"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="today-pill hidden" id="goToday">오늘로</button><span id="wallClock"></span></div>
+</header>
+<div class="banner" id="backupBanner">
+  <span id="backupBannerText"></span>
+  <button type="button" id="bannerBackupBtn">백업하기</button>
+</div>
+
+<main>
+  <!-- 오늘 -->
+  <section class="view active" id="view-today">
+    <div id="todayList"></div>
+  </section>
+
+  <!-- 학생 -->
+  <section class="view" id="view-students">
+    <input type="search" class="input" id="stuSearch" placeholder="이름 또는 초성 검색 (예: ㄱㅁㅅ)" style="margin-bottom:8px">
+    <div class="chip-row" id="stuDayChips"></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <span class="note-sm" style="margin:0" id="stuCount"></span>
+      <button class="chip soft" id="stuInactiveBtn">휴원·퇴원 포함</button>
+    </div>
+    <div id="stuList"></div>
+    <button class="fab" id="addStudentBtn">+ 학생 등록</button>
+  </section>
+
+  <!-- 조회 -->
+  <section class="view" id="view-calendar">
+    <div class="card">
+      <div class="cal-head">
+        <button class="icon-btn" id="calPrev">‹</button>
+        <strong id="calLabel"></strong>
+        <button class="icon-btn" id="calNext">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin:4px 2px 8px">
+      <strong id="calSelLabel"></strong>
+      <button class="chip active" id="calGoBtn">이 날짜 기록하기</button>
+    </div>
+    <div id="calDayList"></div>
+  </section>
+
+  <!-- 관리 -->
+  <section class="view" id="view-manage">
+    <div class="stat-grid">
+      <div class="stat"><div class="k">재원 학생</div><div class="v" id="statActive">0명</div></div>
+      <div class="stat"><div class="k">수업 기록</div><div class="v" id="statLogs">0건</div></div>
+      <div class="stat"><div class="k">상담 기록</div><div class="v" id="statConsults">0건</div></div>
+      <div class="stat"><div class="k">저장소 보호</div><div class="v" id="statPersist" style="font-size:15px">확인 중</div></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:4px">백업</div>
+      <div class="note-sm">마지막 백업: <b id="lastBackupText">없음</b><br>데이터는 이 폰에만 저장돼요. 폰 고장·앱 삭제에 대비해 주기적으로 백업하세요.</div>
+      <button class="btn primary block" id="backupDownloadBtn">백업 파일 저장 (다운로드 폴더)</button>
+      <button class="btn block" id="backupShareBtn">백업 파일 보내기 (드라이브·카톡 등)</button>
+      <button class="btn block" id="restoreBtn">백업 파일로 복원</button>
+      <button class="btn block danger hidden" id="undoRestoreBtn">복원 되돌리기</button>
+      <input type="file" id="restoreInput" accept=".json,.txt,application/json,text/plain" class="hidden">
+      <button class="btn block" id="csvBtn">CSV(엑셀)로 기록 내보내기</button>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px">특이사항 빠른 태그</div>
+      <div class="chip-wrap" id="tagManageList"></div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" class="input" id="newTagInput" placeholder="새 태그 (예: 교재완료)">
+        <button class="btn primary" id="addTagBtn">추가</button>
+      </div>
+    </div>
+    <div class="note-sm" style="text-align:center">학생관리 v2.1.1</div>
+  </section>
+</main>
+
+<nav class="nav"><div class="nav-inner">
+  <button class="nav-btn active" data-tab="today"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 15l3 3 5-6"/></svg>오늘</button>
+  <button class="nav-btn" data-tab="students"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M1 20q0-6 7-6t7 6 M16 5q7 3 0 7M17 14q5 1 5 6"/></svg>학생</button>
+  <button class="nav-btn" data-tab="calendar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0 M15 15l6 6"/></svg>조회</button>
+  <button class="nav-btn" data-tab="manage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M9 4v4M16 10v4M9 16v4"/></svg>관리</button>
+</div></nav>
+
+<!-- 학생 등록/수정 -->
+<div class="sheet-bg" id="editSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="editTitle">학생 등록</h2>
+      <button class="close-x" data-close="editSheet">✕</button>
+    </div>
+    <label class="label">이름 *</label>
+    <input type="text" class="input" id="edName" placeholder="예: 김민수">
+    <label class="label">학년 *</label>
+    <input type="text" class="input" id="edGrade" list="gradeList" placeholder="예: 중2">
+    <datalist id="gradeList">
+      <option value="초3"><option value="초4"><option value="초5"><option value="초6">
+      <option value="중1"><option value="중2"><option value="중3">
+      <option value="고1"><option value="고2"><option value="고3">
+    </datalist>
+    <label class="switch-row">차량 이용<input type="checkbox" id="edBus"></label>
+    <label class="label">요일별 등원 예정 시간</label>
+    <div class="day-rows" id="edDays"></div>
+    <label class="label">상태</label>
+    <select class="select" id="edStatus">
+      <option value="active">재원</option><option value="paused">휴원</option><option value="inactive">퇴원</option>
+    </select>
+    <label class="label">메모 (교재·목표 등)</label>
+    <input type="text" class="input" id="edMemo" placeholder="예: 쎈 공통수학 1 / 인수분해 집중">
+    <button class="btn primary block" id="edSave" style="margin-top:16px">저장</button>
+    <button class="btn block danger hidden" id="edDelete">학생 삭제</button>
+  </div>
+</div>
+
+<!-- 보강 추가 -->
+<div class="sheet-bg" id="makeupSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title">보강 학생 추가</h2>
+      <button class="close-x" data-close="makeupSheet">✕</button>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <input type="search" class="input" id="mkSearch" placeholder="이름 또는 초성 검색">
+      <input type="time" class="input" id="mkTime" style="width:120px" aria-label="보강 시간">
+    </div>
+    <div id="mkList"></div>
+  </div>
+</div>
+
+<!-- 학생 상세 -->
+<div class="sheet-bg" id="detailSheet">
+  <div class="sheet tall">
+    <div class="sheet-head">
+      <div style="min-width:0">
+        <h2 class="sheet-title" id="dtTitle"></h2>
+        <div class="note-sm" style="margin:2px 0 0" id="dtSub"></div>
+      </div>
+      <div class="row" style="gap:4px">
+        <button class="chip soft" id="dtEdit">정보수정</button>
+        <button class="close-x" data-close="detailSheet">✕</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-dtab="log">기록</button>
+      <button class="tab" data-dtab="consult">상담</button>
+      <button class="tab" data-dtab="report">월간 리포트</button>
+    </div>
+    <div id="dtBody"></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="sessionSheet" role="dialog" aria-modal="true" aria-labelledby="sessionTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 class="sheet-title" id="sessionTitle"></h2><button class="close-x" data-close="sessionSheet" aria-label="닫기">✕</button></div>
+    <div id="sessionBody"></div>
+    <div class="session-footer"><div id="sessionSave" role="status"></div>
+      <button class="btn primary block" data-close="sessionSheet">출석부로 돌아가기</button>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="timeSheet" role="dialog" aria-modal="true" aria-labelledby="timeTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 class="sheet-title" id="timeTitle"></h2><button class="close-x" data-close="timeSheet" aria-label="닫기">✕</button></div>
+    <div class="row">
+      <label class="label">등원 시각<input class="input" type="time" id="arrivalInput"></label>
+      <label class="label">하원 시각<input class="input" type="time" id="leaveInput"></label>
+    </div>
+    <label class="switch-row">다음 날 하원<input type="checkbox" id="nextMorning"></label>
+    <p class="note-sm">하원 전이라면 하원 시각은 비워 두세요. 저장하면 출석으로 기록되고 기존 지각 표시는 유지돼요.</p>
+    <button class="btn primary block" id="timeSave">시간 저장</button>
+    <button class="btn block danger" id="timeClear">시간과 출결 지우기</button>
+  </div>
+</div>
+<div class="notice hidden" id="undoTime"><span id="undoText" role="status"></span><button id="undoBtn">실행 취소</button></div>
+<div class="toast" role="status" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= 상수 & 유틸 ================= */
+const DB_NAME = 'StudentNoteDB';
+const DB_VERSION = 1;
+const APP_ID = 'student-note';
+const DOW = ['일','월','화','수','목','금','토'];
+const DOW_ORDER = [1,2,3,4,5,6,0];
+const ATT = { present:'출석', late:'지각', absent:'결석' };
+const ATT_CLS = { present:'g', late:'a', absent:'r' };
+const HW = { done:'완료', partial:'미흡', missing:'미제출', none:'없음' };
+const HW_CLS = { done:'g', partial:'a', missing:'r', none:'n' };
+const STATUS = { active:'재원', paused:'휴원', inactive:'퇴원' };
+const METHODS = ['전화','대면','문자','기타'];
+const DEFAULT_TAGS = ['지각','집중저하','오답재확인','보강필요','상담필요'];
+const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return fmt(d); };
+const today = () => fmt(new Date());
+const dateLabel = (s) => { const d = parse(s); return `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
+const shortDate = (s) => { const d = parse(s); return `${d.getMonth()+1}/${d.getDate()}`; };
+const uid = (p) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`;
+const stamp = () => { const d = new Date(); return `${fmt(d).replace(/-/g,'')}_${pad(d.getHours())}${pad(d.getMinutes())}`; };
+
+function choseong(str) {
+  let out = '';
+  for (const ch of str) {
+    const c = ch.charCodeAt(0) - 0xAC00;
+    out += (c >= 0 && c <= 11171) ? CHO[Math.floor(c / 588)] : ch;
+  }
+  return out;
+}
+function nameMatch(name, q) {
+  q = q.trim().toLowerCase();
+  if (!q) return true;
+  const t = String(name || '').toLowerCase();
+  return t.includes(q) || choseong(t).includes(q);
+}
+let toastT;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function scheduleLabel(stu) {
+  return DOW_ORDER.map(d => (stu.schedule || []).find(x => x.dow === d))
+    .filter(Boolean).map(x => `${DOW[x.dow]}${x.time ? ' ' + x.time : ''}`).join(' · ');
+}
+function schedFor(stu, dow) { return (stu.schedule || []).find(x => x.dow === dow) || null; }
+
+/* ================= IndexedDB ================= */
+let db = null;
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains('students')) d.createObjectStore('students', { keyPath:'id' });
+      if (!d.objectStoreNames.contains('logs')) {
+        const s = d.createObjectStore('logs', { keyPath:'id' });
+        s.createIndex('date', 'date');
+        s.createIndex('studentId', 'studentId');
+      }
+      if (!d.objectStoreNames.contains('consults')) {
+        const s = d.createObjectStore('consults', { keyPath:'id' });
+        s.createIndex('studentId', 'studentId');
+      }
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath:'key' });
+    };
+    req.onsuccess = () => { db = req.result; resolve(); };
+    req.onerror = () => reject(req.error);
+  });
+}
+const reqP = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const txDone = (tx) => new Promise((res, rej) => {
+  tx.oncomplete = () => res();
+  tx.onerror = () => rej(tx.error);
+  tx.onabort = () => rej(tx.error || new Error('저장이 취소됐어요'));
+});
+
+/* 모든 쓰기는 이 대기열을 한 줄로 통과한다 → 동시 저장 충돌 없음 */
+let queue = Promise.resolve();
+function enqueue(fn) {
+  const p = queue.then(fn);
+  queue = p.catch(() => {});
+  return p;
+}
+function changeOne(store, op, value) {
+  return enqueue(async () => {
+    const track=store!=='meta'||value.key==='tags';
+    const tx=db.transaction([...new Set([store,'meta'])],'readwrite');
+    tx.objectStore(store)[op](value);
+    if(track)tx.objectStore('meta').put({key:'changes',value:S.meta.changes+1});
+    await txDone(tx);
+    if(track) {S.meta.changes++;setTimeout(updateBackupBanner,0);}
+  });
+}
+const writeOne=(store,value)=>changeOne(store,'put',value);
+const deleteOne=(store,key)=>changeOne(store,'delete',key);
+
+/* ================= 상태 ================= */
+const S = {
+  students: new Map(),
+  logs: new Map(),
+  consults: new Map(),
+  meta: { tags: [...DEFAULT_TAGS], lastBackupAt: null, changes: 0, restoreUndo: null },
+  tab: 'today',
+  date: today(),
+  lastSeenToday: today(),
+  renderedDate: null,
+  moreOpen: new Set(),
+  drafts: new Map(),
+  dirty: new Set(),
+  debounceT: null,
+  stuDay: 'all',
+  showInactive: false,
+  cal: { y: new Date().getFullYear(), m: new Date().getMonth(), sel: today() },
+  dt: { sid: null, tab: 'log', filter: 'all', ym: null, opts: { test:true, attitude:true, note:false, consult:false }, consultEdit: null, consultFormOpen: false },
+  editing: null,
+  editDays: new Map(),
+};
+
+async function loadAll() {
+  const tx = db.transaction(['students','logs','consults','meta']);
+  const [students, logs, consults, meta] = await Promise.all([
+    reqP(tx.objectStore('students').getAll()),
+    reqP(tx.objectStore('logs').getAll()),
+    reqP(tx.objectStore('consults').getAll()),
+    reqP(tx.objectStore('meta').getAll()),
+  ]);
+  S.students = new Map(students.map(s => [s.id, s]));
+  S.logs = new Map(logs.map(l => [l.id, l]));
+  S.consults = new Map(consults.map(c => [c.id, c]));
+  const m = Object.fromEntries(meta.map(x => [x.key, x.value]));
+  S.meta.tags = Array.isArray(m.tags) ? m.tags : [...DEFAULT_TAGS];
+  S.meta.lastBackupAt = m.lastBackupAt || null;
+  S.meta.changes = Number(m.changes || 0);
+  S.meta.restoreUndo = m.restoreUndo || null;
+}
+function setMeta(key, value) {
+  S.meta[key] = value;
+  return writeOne('meta', { key, value });
+}
+
+/* ================= 수업 기록 저장 로직 ================= */
+function newLog(date, sid) {
+  const stu = S.students.get(sid);
+  const sc = stu ? schedFor(stu, parse(date).getDay()) : null;
+  return {
+    id: `${date}_${sid}`, studentId: sid, date,
+    kind: (sc && stu.status === 'active') ? 'regular' : 'makeup',
+    time: sc ? sc.time : '',
+    arrival:'', leave:'', overnight:false, bus:null,
+    attendance: '', hwStatus: '', hwRate: null, hwGiven: '', progress: '',
+    tests: [], attitude: 0, tags: [], note: '',
+    createdAt: Date.now(), updatedAt: Date.now(),
+  };
+}
+function getLog(date, sid) { return S.logs.get(`${date}_${sid}`) || null; }
+function ensureLog(date, sid, init) {
+  const id = `${date}_${sid}`;
+  let l = S.logs.get(id);
+  if (!l) {
+    l = newLog(date, sid);
+    if (init) Object.assign(l, init);
+
+    S.logs.set(id, l);
+  }
+  return l;
+}
+function isEmptyLog(l) {
+  return !l.arrival && l.bus==null && !l.attendance && !l.hwStatus && !String(l.hwGiven||'').trim() && !String(l.progress||'').trim()
+    && !(l.tests||[]).length && !l.attitude && !(l.tags||[]).length && !String(l.note||'').trim();
+}
+function cleanLog(l) {
+  const o = {};
+  for (const k of Object.keys(l)) if (k[0] !== '_') o[k] = Array.isArray(l[k]) ? [...l[k]] : l[k];
+  return o;
+}
+/* 화면의 값은 메모리에 즉시 반영 → 저장은 대기열에서 최신 값 그대로. 날짜는 입력 시점에 고정. */
+function setField(date, sid, patch, debounce) {
+  const l = ensureLog(date, sid);
+  Object.assign(l, patch);
+  l.updatedAt = Date.now();
+  S.dirty.add(l.id);
+  if (debounce) {
+    setSaveStatus('pending');
+    clearTimeout(S.debounceT);
+    S.debounceT = setTimeout(flush, 400);
+  } else {
+    flush();
+  }
+  return l;
+}
+function flush() {
+  clearTimeout(S.debounceT);
+  if (!S.dirty.size) return queue;
+  const ids = [...S.dirty];
+  S.dirty.clear();
+  setSaveStatus('saving');
+  return enqueue(async () => {
+    try {
+    const tx = db.transaction(['logs','meta'], 'readwrite');
+    const store = tx.objectStore('logs');
+
+
+    for (const id of ids) {
+      const l = S.logs.get(id);
+      if (!l) { store.delete(id); continue; }
+
+      if (l.kind === 'regular' && isEmptyLog(l)) {   // 비어 버린 정규 기록은 남기지 않음
+        store.delete(id);
+        S.logs.delete(id);
+        continue;
+      }
+
+      store.put(cleanLog(l));
+    }
+    tx.objectStore('meta').put({key:'changes',value:S.meta.changes+ids.length});
+      await txDone(tx);
+      S.meta.changes+=ids.length;
+      setSaveStatus(S.dirty.size ? 'pending' : 'saved');
+
+      updateBackupBanner();
+    } catch (e) {
+      ids.forEach(i => S.dirty.add(i));
+      setSaveStatus('error');
+      toast('저장 실패: ' + (e && e.message || e));
+      throw e;
+    }
+  }).catch(() => {});
+}
+let saveStatusT;
+function setSaveStatus(st) {
+  const el = $('saveStatus');
+  el.className = 'save-status ' + st;
+  el.textContent = st === 'saving' || st === 'pending' ? '저장 중…' : st === 'error' ? '⚠ 저장 실패' : '✓ 저장됨';
+  $('sessionSave').textContent=el.textContent;
+  $('sessionSave').className=st;
+  clearTimeout(saveStatusT);
+  if (st === 'saved') saveStatusT = setTimeout(() => { el.textContent = ''; }, 1800);
+}
+function hwRateOf(l) {
+  if (l.hwStatus === 'done') return 100;
+  if (l.hwStatus === 'missing') return 0;
+  if (l.hwStatus === 'partial' && Number.isFinite(l.hwRate)) return l.hwRate;
+  return null;
+}
+/* 이 날짜 이전에서 field 값이 있는 가장 최근 기록 */
+function prevWith(sid, date, field) {
+  let best = null;
+  for (const l of S.logs.values()) {
+    if (l.studentId !== sid || l.date >= date || !isClass(l)) continue;
+    if (!String(l[field] || '').trim()) continue;
+    if (!best || l.date > best.date) best = l;
+  }
+  return best;
+}
+
+/* ================= 탭 ================= */
+const TITLES = { today:'오늘 수업', students:'학생', calendar:'날짜별 조회', manage:'백업 · 관리' };
+function switchTab(tab) {
+  flush();
+  dismissUndo();
+  S.tab = tab;
+  for(const id of ['dayBar','dayCount','addMakeupBtn']) $(id).classList.toggle('hidden',tab!=='today');
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $('headerTitle').textContent = TITLES[tab];
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  if (S.tab === 'today') renderToday();
+  else if (S.tab === 'students') renderStudents();
+  else if (S.tab === 'calendar') renderCalendar();
+  else if (S.tab === 'manage') renderManage();
+}
+
+/* ================= 오늘 탭 ================= */
+function dayItems(date) {
+  const dow = parse(date).getDay();
+  const items = new Map();
+  for (const s of S.students.values()) {
+    if (s.status !== 'active') continue;
+    const sc = schedFor(s, dow);
+    if (sc) items.set(s.id, { stu: s, time: sc.time || '' });
+  }
+  for (const l of S.logs.values()) {
+    if (l.date !== date) continue;
+    const s = S.students.get(l.studentId);
+    if (!s) continue;
+    const it = items.get(s.id);
+    if (it) { if (l.time) it.time = l.time; }
+    else items.set(s.id, { stu: s, time: l.time || '' });
+  }
+  return [...items.values()].sort((a, b) =>
+    (a.time || '99:99').localeCompare(b.time || '99:99') || a.stu.name.localeCompare(b.stu.name, 'ko'));
+}
+function setDate(d) {
+  flush();
+  dismissUndo();
+  S.date = d;
+  renderToday();
+  window.scrollTo(0, 0);
+}
+const icon = (path, cls='') => `<svg aria-hidden="true" class="${cls}" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+const van = icon('M2 17V7Q2 5 4 5H16L22 12V18H20M15 18H9M4 18H2V17M2 12H22M9 5V12M15 5V12 M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M20 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0','bus');
+const clockIcon = icon('M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0M12 6v6l4 2');
+const down = icon('M6 9l6 6 6-6');
+const usesBus = (s,l) => l?.bus ?? !!s.bus;
+const isClass = l => ['present','late'].includes(l?.attendance);
+const hm = (n=new Date()) => pad(n.getHours())+':'+pad(n.getMinutes());
+const mins = t => Number(t.slice(0,2))*60+Number(t.slice(3,5));
+function elapsed(l,now=new Date()){
+  if(!isClass(l)||!l.arrival) return null;
+  const end = l.leave || (l.date===fmt(now) ? hm(now) : '');
+  if(!end) return null;
+  const diff=mins(end)-mins(l.arrival)+(l.leave && l.overnight ? 1440 : 0);
+  return diff<0 ? null : diff;
+}
+function spanText(n){
+  if(n==null) return '—';
+  return n>=60 ? Math.floor(n/60)+'시간 '+pad(n%60)+'분' : n+'분';
+}
+function liveSpan(l,now){
+  const n=elapsed(l,now);
+  return `<span class="duration${n>=180?' hot':n>=120?' warm':''}" data-live="${esc(l.studentId)}">${spanText(n)}</span>`;
+}
+function tick(){
+  const now=new Date();
+  $('wallClock').innerHTML=clockIcon+hm(now);
+  updateBackupBanner();
+  document.querySelectorAll('[data-live]').forEach(el=>{
+    const n=elapsed(getLog(S.date,el.dataset.live),now);
+    el.textContent=spanText(n);
+    el.classList.toggle('warm',n>=120);
+    el.classList.toggle('hot',n>=180);
+  });
+}
+function rollRow(it,group){
+  const {stu:s,time}=it, l=getLog(S.date,s.id), sid=esc(s.id);
+  const nowDay=S.date===today(), active=group==='active', past=group==='finished', absent=group==='absent';
+  const bus=usesBus(s,l);
+  const label=[l?.kind==='makeup'?'보강':'',l?.attendance==='late'?'지각':'',s.status!=='active'?STATUS[s.status]:''].filter(Boolean);
+  const name=`<span class="roll-name">${esc(s.name)}${bus?van:''}${label.length?`<small>${label.join(' · ')}</small>`:''}</span>`;
+  let content,action='';
+  if(past) content=`<span class="stamp">${l.arrival} – ${l.leave}${l.overnight?' (+1)':''}</span><span class="duration">${spanText(elapsed(l))}</span>`;
+  else if(active) content=`<span class="stamp">${l.arrival||'미기록'}</span>${liveSpan(l)}`;
+  else content=`<span class="stamp planned">${absent?'결석':time?esc(time)+' 예정':'시간 미지정'}</span>`;
+  if(!past&&!absent){
+    const op=nowDay?active?(l.arrival?'out':'time'):'in':'time';
+    action=`<button class="roll-action ${op==='in'?'arrive':''}" data-roll="${op}" aria-label="${esc(s.name)} ${op==='in'?'등원':op==='out'?'하원':'시간 입력'}">${op==='in'?'등원':op==='out'?'하원':'시간'}</button>`;
+  }
+  return `<div class="roll-row${active?'':' short'}" data-sid="${sid}"><button class="roll-line" data-roll="open" aria-label="${esc(s.name)} ${esc(s.grade)}${bus?' 차량 이용':''} 수업 기록">${name}${content}</button>${action}</div>`;
+}
+function renderToday(){
+  const date=S.date, live=date===today();
+  $('headerTitle').textContent=live?'오늘 수업':'수업 기록';
+  $('dateLabel').textContent=(live?'':date.slice(0,4)+'. ')+dateLabel(date);
+  $('datePicker').value=date;
+  $('dayBar').classList.toggle('past-day',!live);
+  $('goToday').classList.toggle('hidden',live);
+  $('wallClock').classList.toggle('hidden',!live);
+  const items=dayItems(date), groups={active:[],waiting:[],finished:[],absent:[]};
+  for(const it of items){
+    const l=getLog(date,it.stu.id);
+    groups[l?.attendance==='absent'?'absent':!isClass(l)?'waiting':l.leave?'finished':'active'].push(it);
+  }
+  for(const [key,field] of [['active','arrival'],['finished','leave']]){
+    groups[key].sort((a,b)=>(getLog(date,a.stu.id)[field]||'99:99').localeCompare(getLog(date,b.stu.id)[field]||'99:99'));
+  }
+  $('dayCount').textContent=items.length+'명';
+  const rows=k=>groups[k].map(it=>rollRow(it,k)).join('');
+  const count=k=>`<span class="count">${groups[k].length}명</span>`;
+  let html='';
+  if(groups.active.length) html+=`<div class="roll-head"><div class="roll-line"><span>${live?'수업 중':'출석'}${count('active')}</span><small>등원 시각</small><small>${live?'경과 시간':'수업 시간'}</small></div><div class="roll-gap"></div></div><div class="roll-group">${rows('active')}</div>`;
+  if(groups.waiting.length) html+=`<div class="group-title">${live?'등원 전':'출결 미입력'}${count('waiting')}</div><div class="roll-group">${rows('waiting')}</div>`;
+  for(const [k,title] of [['finished','하원 완료'],['absent','결석']]){
+    if(!groups[k].length)continue;
+    const keep=S.renderedDate===date && $(k+'Group')?.open;
+    html+=`<details id="${k}Group" class="finished" ${keep||!live?'open':''}><summary>${title}${count(k)}${down}</summary>${rows(k)}</details>`;
+  }
+  S.renderedDate=date;
+  $('todayList').innerHTML=html||`<div class="empty">${S.students.size?'이 날짜에 예정된 수업이 없어요.<br>보강은 위의 ＋ 보강을 눌러 추가하세요.':'아직 등록된 학생이 없어요.'}<br><br><button data-roll="register" class="btn primary">＋ 학생 등록</button></div>`;
+  tick();
+}
+let undoTime=null,undoTimer;
+function dismissUndo(){
+  clearTimeout(undoTimer); undoTime=null; $('undoTime').classList.add('hidden');
+}
+function clockAction(sid,op){
+  const date=S.date, s=S.students.get(sid), l=getLog(date,sid),now=new Date();
+  if(date!==fmt(now)||!s)return;
+  if(op==='in'&&(l?.attendance||l?.arrival))return;
+  if(op==='out'&&(!isClass(l)||!l.arrival||l.leave))return;
+  const value=hm(now);
+  if(op==='out'&&value<l.arrival){toast('등원 시각을 먼저 확인해 주세요');return;}
+  dismissUndo();
+  const before={attendance:l?.attendance||'',arrival:l?.arrival||'',leave:l?.leave||'',overnight:!!l?.overnight,bus:l?.bus??null};
+  const updated=setField(date,sid,op==='in'?{attendance:'present',arrival:value,leave:'',overnight:false,bus:usesBus(s,l)}:{leave:value,overnight:false});
+  renderToday();
+  undoTime={date,sid,before,updatedAt:updated.updatedAt};
+  $('undoText').textContent=s.name+' · '+value+(op==='in'?' 등원':' 하원');
+  $('undoTime').classList.remove('hidden');
+  undoTimer=setTimeout(dismissUndo,6500);
+}
+$('undoBtn').addEventListener('click',()=>{
+  const u=undoTime;dismissUndo();
+  if(!u||getLog(u.date,u.sid)?.updatedAt!==u.updatedAt)return;
+  setField(u.date,u.sid,u.before);renderToday();toast('시간 기록을 취소했어요');
+});
+$('todayList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-roll]');
+  if(!b)return;
+  const op=b.dataset.roll;
+  if((op==='in'||op==='out') && e.detail>1)return;
+  if(op==='register'){openEditor(null);return;}
+  const sid=b.closest('[data-sid]').dataset.sid;
+  if(op==='in'||op==='out'){
+    if(S.date!==today()){checkDayChange();renderToday();return;}
+    clockAction(sid,op);
+  }
+  else if(op==='time')openTime(sid);
+  else openSession(sid);
+});
+let timeSid=null,sessionSid=null;
+function openTime(sid){
+  dismissUndo();
+  const s=S.students.get(sid),l=getLog(S.date,sid);
+  if(!s)return;
+  if(S.date>today()){toast('미래 날짜는 등하원 시간을 입력할 수 없어요');return;}
+  timeSid=sid;
+  $('timeTitle').textContent=s.name+' · '+dateLabel(S.date);
+  $('arrivalInput').value=l?.arrival||'';
+  $('leaveInput').value=l?.leave||'';
+  $('nextMorning').checked=!!l?.overnight;
+  $('timeClear').classList.toggle('hidden',!l?.arrival);
+  openSheet('timeSheet');
+}
+function timeError(date,arrival,leave,next,now=new Date()){
+  if(!TIME_RE.test(arrival))return '등원 시각을 입력해 주세요';
+  if(leave&&!TIME_RE.test(leave))return '하원 시각을 확인해 주세요';
+  if(next&&(!leave||leave>=arrival))return '다음 날 하원은 자정을 넘긴 경우에만 선택하세요';
+  if(leave&&!next&&leave<arrival)return '하원이 더 빨라요. 자정을 넘겼다면 다음 날을 선택하세요';
+  const current=fmt(now)+' '+hm(now);
+  if(date+' '+arrival>current||(leave&&(next?shift(date,1):date)+' '+leave>current))return '미래 시각은 기록할 수 없어요';
+  return '';
+}
+function finishTime(){
+  closeSheet('timeSheet');
+  if($('sessionSheet').classList.contains('open'))rerenderCard(timeSid);
+  else renderToday();
+}
+$('timeSave').addEventListener('click',()=>{
+  const arrival=$('arrivalInput').value,leave=$('leaveInput').value,overnight=$('nextMorning').checked;
+  const error=timeError(S.date,arrival,leave,overnight);
+  if(error){toast(error);return;}
+  const l=getLog(S.date,timeSid);
+  setField(S.date,timeSid,{arrival,leave,overnight,attendance:l?.attendance==='late'?'late':'present',bus:usesBus(S.students.get(timeSid),l)});
+  finishTime();
+});
+$('timeClear').addEventListener('click',()=>{
+  if(!confirm('등하원 시각과 출결을 지울까요? 학습 기록은 유지돼요.'))return;
+  const bus=getLog(S.date,timeSid)?.bus;
+  setField(S.date,timeSid,{arrival:'',leave:'',overnight:false,attendance:'',bus:bus===!!S.students.get(timeSid).bus?null:bus});
+  finishTime();
+});
+function openSession(sid){
+  const s=S.students.get(sid);
+  if(!s)return;
+  dismissUndo();
+  sessionSid=sid;
+  const l=getLog(S.date,sid);
+  $('sessionTitle').innerHTML=esc(s.name)+' <span class="badge">'+esc(s.grade)+'</span>'+(S.date===today()?'':' <span class="badge time">'+esc(dateLabel(S.date))+'</span>');
+  $('sessionSave').textContent=$('saveStatus').textContent||(l?'✓ 저장됨':'입력하면 자동 저장돼요');
+  $('sessionSave').className=$('saveStatus').className;
+  $('sessionBody').innerHTML=cardHTML({stu:s},S.date);
+  openSheet('sessionSheet');
+  $('sessionSheet').querySelector('.sheet').scrollTop=0;
+}
+function cardHTML(it,date){
+  const s=it.stu,l=getLog(date,s.id),key=date+'|'+s.id,att=l?.attendance||'';
+  const bus=usesBus(s,l);
+  const when=l?.arrival ? l.arrival+(l.leave?' – '+l.leave+(l.overnight?' (+1)':''):' 등원') : (att==='absent'?'결석':isClass(l)?'등원 시각 미기록':'등원 전');
+  let body=`<div class="time-info"><span>${clockIcon}${when}</span>${l?.arrival?liveSpan(l):''}
+    <button data-act="time">${l?.arrival?'시간 수정':'시간 입력'}</button></div>
+    <button class="switch-row" data-act="bus" role="switch" aria-checked="${bus}">${van}${date===today()?'오늘':'이날'} 차량 이용<span class="switch"></span></button>
+    <div class="label">출결</div>
+    <div class="seg c3">${['present','late','absent'].map(k=>`<button class="seg-btn ${att===k?ATT_CLS[k]:''}" data-act="att" aria-pressed="${att===k}" data-val="${k}">${att===k?'✓ ':''}${ATT[k]}</button>`).join('')}</div>`;
+
+  if(!att)body+='<div class="note-sm" style="margin-top:8px">출석이나 지각을 체크해야 수업 통계에 반영돼요.</div>';
+  if (att !== 'absent') {
+    const ph = prevWith(s.id, date, 'hwGiven');
+    if(ph) body+=`<div class="info-line"><div class="hw-title">확인할 숙제<span>${shortDate(ph.date)} 부여</span></div><b>${esc(ph.hwGiven)}</b></div>`;
+    else body+='<div class="label">숙제 상태</div>';
+    const hw = l?.hwStatus || '';
+    body += `
+      <div class="seg c4">${['done','partial','missing','none'].map(k =>
+        `<button class="seg-btn ${hw === k ? HW_CLS[k] : ''}" data-act="hw" aria-pressed="${hw===k}" data-val="${k}">${HW[k]}</button>`).join('')}</div>`;
+    if (hw === 'partial') {
+      const r = Number.isFinite(l.hwRate) ? l.hwRate : null;
+      body += `<div class="rate-row"><span style="font-size:12.5px;color:var(--sub);font-weight:700">완료율</span>
+        ${[20,40,60,80].map(v => `<button class="chip ${r === v ? 'active' : ''}" data-act="rate" data-val="${v}">${v}%</button>`).join('')}
+        <input type="number" inputmode="numeric" min="0" max="100" class="rate-input" data-field="hwRate" value="${r ?? ''}" placeholder="직접">
+      </div>`;
+    }
+    const pp = prevWith(s.id, date, 'progress');
+    body += `<div class="progress-heading"><label class="label">오늘 진도</label>
+      ${pp?`<button class="copy-link" data-act="copy-progress">이전 진도 불러오기</button>`:''}</div>
+      <input type="text" class="input" data-field="progress" value="${esc(l?.progress || '')}" placeholder="${esc(s.memo || '교재 / 페이지')}">
+      <label class="label">다음 숙제</label>
+      <input type="text" class="input" data-field="hwGiven" value="${esc(l?.hwGiven || '')}" placeholder="오늘 낸 숙제 → 다음 수업 카드에 표시">`;
+  }
+
+  if(att==='absent')body+='<p class="note-sm">결석일 학습 내용은 집계에서 제외돼요.</p>';
+  const open=S.moreOpen.has(key);
+  const cnt=l?[l.tests.length,l.attitude,l.tags.length||l.note].filter(Boolean).length:0;
+  body+=`<button class="more-btn" data-act="toggle-more" aria-expanded="${open}"><span>테스트 · 태도 · 특이사항${cnt?' ('+cnt+')':''}</span>${down}</button>`;
+  if (open) {
+    const draft = S.drafts.get(key) || '';
+    body += `<div class="more-box">
+      <label class="label">테스트</label>
+      ${l && l.tests.length ? `<div class="chip-wrap" style="margin-bottom:6px">${l.tests.map((t, i) =>
+        `<span class="test-chip">${esc(t)}<button data-act="del-test" data-val="${i}" aria-label="삭제">✕</button></span>`).join('')}</div>` : ''}
+      <div class="row"><input type="text" class="input" data-draft="test" value="${esc(draft)}" placeholder="예: 인수분해 8/10" enterkeyhint="done">
+        <button class="btn" data-act="add-test">추가</button></div>
+      <label class="label">수업 태도 · 집중도</label>
+      <div class="stars">${[1,2,3,4,5].map(n =>
+        `<button class="star ${l && l.attitude >= n ? 'on' : ''}" data-act="star" data-val="${n}" aria-label="${n}점">★</button>`).join('')}</div>
+      <label class="label">특이사항</label>
+      <div class="chip-wrap" style="margin-bottom:8px">${S.meta.tags.concat((l?.tags || []).filter(t => !S.meta.tags.includes(t))).map(t =>
+        `<button class="chip soft ${l && l.tags.includes(t) ? 'active' : ''}" data-act="tag" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <textarea class="textarea" data-field="note" placeholder="메모">${esc(l?.note || '')}</textarea>
+    </div>`;
+  }
+  if (l && l.kind === 'makeup') {
+    body += `<div class="card-foot"><button class="link danger" data-act="remove-makeup">보강 취소</button></div>`;
+  }
+  return `<div data-card="${esc(s.id)}" data-date="${date}">${body}</div>`;
+}
+function rerenderCard(sid){
+  const s=S.students.get(sid);
+  if(s&&sessionSid===sid)$('sessionBody').innerHTML=cardHTML({stu:s},S.date);
+}
+function cardCtx(target) {
+  const card = target.closest('[data-card]');
+  return card ? { card, sid: card.dataset.card, date: card.dataset.date, key: `${card.dataset.date}|${card.dataset.card}` } : null;
+}
+function addTest(ctx) {
+  const input = ctx.card.querySelector('[data-draft="test"]');
+  const val = (input?.value || '').trim();
+  if (!val) return;
+  const l = ensureLog(ctx.date, ctx.sid);
+  setField(ctx.date, ctx.sid, { tests: [...l.tests, val] });
+  S.drafts.delete(ctx.key);
+  S.moreOpen.add(ctx.key);
+  rerenderCard(ctx.sid);
+  const ni = $('sessionBody').querySelector(`[data-card="${CSS.escape(ctx.sid)}"] [data-draft="test"]`);
+  if (ni) ni.focus();
+}
+
+$('sessionBody').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const ctx = cardCtx(btn);
+  if (!ctx) return;
+  const { sid, date, key } = ctx;
+  const val = btn.dataset.val;
+  const l = getLog(date, sid);
+  switch (btn.dataset.act) {
+    case 'bus':
+      {const s=S.students.get(sid),bus=!usesBus(s,l);
+      setField(date,sid,{bus:!l?.attendance&&bus===!!s.bus?null:bus});}
+      break;
+    case 'time':
+      openTime(sid);return;
+    case 'att': {
+      if(l?.attendance===val&&l?.arrival){openTime(sid);return;}
+      const next=l?.attendance===val?'':val;
+      if(date>today()&&['present','late'].includes(next)){toast('미래 날짜는 출석을 기록할 수 없어요');return;}
+      const patch={attendance:next};
+      if(next==='absent'&&l?.arrival){
+        if(!confirm('결석으로 변경하면 등하원 시각이 지워져요. 학습 기록은 보관하고 집계에서는 제외할까요?'))return;
+        Object.assign(patch,{arrival:'',leave:'',overnight:false});
+      }
+      if(['present','late'].includes(next)&&!l?.arrival&&date===today())patch.arrival=hm();
+      if(next)patch.bus=usesBus(S.students.get(sid),l);
+      else if(l?.bus===!!S.students.get(sid).bus)patch.bus=null;
+      setField(date,sid,patch);break;
+    }
+    case 'hw': {
+      const next = l?.hwStatus === val ? '' : val;
+      const patch = { hwStatus: next };
+      if (next !== 'partial') patch.hwRate = null;
+      // 숙제 입력과 실제 출결을 분리한다.
+      setField(date, sid, patch);
+      break;
+    }
+    case 'rate': {
+      const v = Number(val);
+      setField(date, sid, { hwRate: l?.hwRate === v ? null : v });
+      break;
+    }
+    case 'copy-progress': {
+      const pp = prevWith(sid, date, 'progress');
+      if (!pp || (l?.progress && l.progress!==pp.progress && !confirm('입력한 진도를 이전 진도로 바꿀까요?'))) return;
+      setField(date, sid, { progress: pp.progress });
+      rerenderCard(sid);
+      const inp = $('sessionBody').querySelector(`[data-card="${CSS.escape(sid)}"] [data-field="progress"]`);
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      return;
+    }
+    case 'toggle-more':
+      if (S.moreOpen.has(key)) S.moreOpen.delete(key); else S.moreOpen.add(key);
+      break;
+    case 'add-test':
+      addTest(ctx);
+      return;
+    case 'del-test': {
+      if (!l) return;
+      const t = [...l.tests]; t.splice(Number(val), 1);
+      S.moreOpen.add(key);
+      setField(date, sid, { tests: t });
+      break;
+    }
+    case 'star':
+      S.moreOpen.add(key);
+      setField(date, sid, { attitude: l?.attitude === Number(val) ? 0 : Number(val) });
+      break;
+    case 'tag': {
+      const t = l ? [...l.tags] : [];
+      const i = t.indexOf(val);
+      if (i >= 0) t.splice(i, 1); else t.push(val);
+      S.moreOpen.add(key);
+      setField(date, sid, { tags: t });
+      break;
+    }
+    case 'remove-makeup':
+      if (!confirm(`${S.students.get(sid)?.name || ''} 학생의 ${dateLabel(date)} 보강 기록을 삭제할까요?\n(이 날 입력한 내용도 함께 지워져요)`)) return;
+      S.logs.delete(`${date}_${sid}`);
+      S.dirty.add(`${date}_${sid}`);
+      flush();
+      S.drafts.delete(key);S.moreOpen.delete(key);
+      closeSheet('sessionSheet');
+      toast('보강을 취소했어요');
+      return;
+  }
+  rerenderCard(sid);
+});
+$('sessionBody').addEventListener('input', (e) => {
+  const el = e.target;
+  const ctx = cardCtx(el);
+  if (!ctx) return;
+  if (el.dataset.draft === 'test') { S.drafts.set(ctx.key, el.value); return; }
+  const field = el.dataset.field;
+  if (!field) return;
+  if (field === 'hwRate') {
+    const raw = el.value.trim();
+    let v = raw === '' ? null : Math.round(Number(raw));
+    if (v != null && !Number.isFinite(v)) return;
+    if (v != null) {
+      v=Math.max(0,Math.min(100,v));
+      if(Number(raw)!==v)el.value=String(v);
+    }
+    setField(ctx.date, ctx.sid, { hwRate: v }, true);
+    ctx.card.querySelectorAll('[data-act="rate"]').forEach(b => b.classList.toggle('active', Number(b.dataset.val) === v));
+    return;
+  }
+  setField(ctx.date, ctx.sid, { [field]: el.value }, true);
+});
+$('sessionBody').addEventListener('keydown', (e) => {
+  if (!e.isComposing && e.key === 'Enter' && e.target.dataset.draft === 'test') {
+    e.preventDefault();
+    const ctx = cardCtx(e.target);
+    if (ctx) addTest(ctx);
+  }
+});
+$('sessionBody').addEventListener('focusout', (e) => { if (e.target.dataset.field) flush(); });
+
+$('prevDay').addEventListener('click', () => setDate(shift(S.date, -1)));
+$('nextDay').addEventListener('click', () => setDate(shift(S.date, 1)));
+$('goToday').addEventListener('click', () => setDate(today()));
+$('datePicker').addEventListener('change', (e) => { if (DATE_RE.test(e.target.value)) setDate(e.target.value); });
+/* ---- 보강 ---- */
+function renderMakeupList() {
+  const q = $('mkSearch').value;
+  const present = new Set(dayItems(S.date).map(it => it.stu.id));
+  const list = [...S.students.values()]
+    .filter(s => s.status === 'active' && !present.has(s.id) && nameMatch(s.name, q))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  $('mkList').innerHTML = list.length ? list.map(s => `
+    <button class="list-item" data-mk="${esc(s.id)}">
+      <div><b>${esc(s.name)}</b> <span class="badge">${esc(s.grade)}</span>
+        <div class="sub">정규: ${esc(scheduleLabel(s) || '미지정')}</div></div>
+      <span style="color:var(--primary);font-weight:700">+ 추가</span>
+    </button>`).join('') : '<div class="empty">추가할 수 있는 재원 학생이 없어요.</div>';
+}
+$('addMakeupBtn').addEventListener('click', () => {
+  $('mkSearch').value = '';
+  $('mkTime').value = '';
+  renderMakeupList();
+  openSheet('makeupSheet');
+});
+$('mkSearch').addEventListener('input', renderMakeupList);
+$('mkList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mk]');
+  if (!b) return;
+  const sid = b.dataset.mk;
+  const time = TIME_RE.test($('mkTime').value) ? $('mkTime').value : '';
+  const l = ensureLog(S.date, sid, { kind: 'makeup', time });
+  S.dirty.add(l.id);
+  flush();
+
+  closeSheet('makeupSheet');
+  renderToday();
+  toast('보강 학생을 추가했어요');
+});
+
+/* ================= 학생 탭 ================= */
+function renderStudents() {
+  $('stuDayChips').innerHTML = ['all', ...DOW_ORDER].map(d =>
+    `<button class="chip ${String(S.stuDay) === String(d) ? 'active' : ''}" data-day="${d}">${d === 'all' ? '전체 요일' : DOW[d]}</button>`).join('');
+  $('stuInactiveBtn').classList.toggle('active', S.showInactive);
+  const q = $('stuSearch').value;
+  const all = [...S.students.values()];
+  const list = all.filter(s => {
+    if (!S.showInactive && s.status !== 'active') return false;
+    if (S.stuDay !== 'all' && !schedFor(s, Number(S.stuDay))) return false;
+    return nameMatch(s.name, q);
+  }).sort((a, b) => {
+    if (S.stuDay !== 'all') {
+      const ta = schedFor(a, Number(S.stuDay))?.time || '99:99', tb = schedFor(b, Number(S.stuDay))?.time || '99:99';
+      if (ta !== tb) return ta.localeCompare(tb);
+    }
+    return a.name.localeCompare(b.name, 'ko');
+  });
+  const activeCnt = all.filter(s => s.status === 'active').length;
+  $('stuCount').textContent = `${list.length}명 표시 · 재원 ${activeCnt}명`;
+  $('stuList').innerHTML = list.length ? list.map(s => `
+    <button class="list-item" data-open="${esc(s.id)}">
+      <div style="min-width:0">
+        <div class="row" style="gap:6px"><b>${esc(s.name)}</b>${s.bus?van:''}<span class="badge">${esc(s.grade)}</span>
+          ${s.status !== 'active' ? `<span class="badge warn">${STATUS[s.status]}</span>` : ''}</div>
+        ${s.memo ? `<div class="sub">${esc(s.memo)}</div>` : ''}
+      </div>
+      <div class="sched">${esc(scheduleLabel(s)).replace(/ · /g, '<br>') || '-'}</div>
+    </button>`).join('')
+    : `<div class="empty">${all.length ? '조건에 맞는 학생이 없어요.' : '아직 등록된 학생이 없어요.<br>아래 <b>+ 학생 등록</b>을 눌러주세요.'}</div>`;
+}
+$('stuSearch').addEventListener('input', renderStudents);
+$('stuDayChips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-day]');
+  if (!b) return;
+  S.stuDay = b.dataset.day;
+  renderStudents();
+});
+$('stuInactiveBtn').addEventListener('click', () => { S.showInactive = !S.showInactive; renderStudents(); });
+$('stuList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-open]');
+  if (b) openDetail(b.dataset.open);
+});
+$('addStudentBtn').addEventListener('click', () => openEditor(null));
+
+/* ---- 등록/수정 ---- */
+function renderEditDays() {
+  $('edDays').innerHTML = DOW_ORDER.map(d => {
+    const on = S.editDays.has(d);
+    return `<div class="day-row">
+      <button type="button" class="day-toggle ${on ? 'on' : ''}" data-eday="${d}">${DOW[d]}</button>
+      <input type="time" class="input" data-etime="${d}" value="${on ? esc(S.editDays.get(d)) : ''}" ${on ? '' : 'disabled'} aria-label="${DOW[d]}요일 등원 시간">
+    </div>`;
+  }).join('');
+}
+function openEditor(stu) {
+  S.editing = stu ? stu.id : null;
+  $('editTitle').textContent = stu ? '학생 정보 수정' : '학생 등록';
+  $('edBus').checked=!!stu?.bus;
+  $('edName').value = stu?.name || '';
+  $('edGrade').value = stu?.grade || '';
+  $('edStatus').value = stu?.status || 'active';
+  $('edMemo').value = stu?.memo || '';
+  S.editDays = new Map((stu?.schedule || []).map(x => [x.dow, x.time || '']));
+  renderEditDays();
+  $('edDelete').classList.toggle('hidden', !stu);
+  openSheet('editSheet');
+}
+$('edDays').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-eday]');
+  if (!b) return;
+  const d = Number(b.dataset.eday);
+  if (S.editDays.has(d)) S.editDays.delete(d);
+  else {
+    const last = [...S.editDays.values()].filter(Boolean).pop() || '';
+    S.editDays.set(d, last);
+  }
+  renderEditDays();
+});
+$('edDays').addEventListener('input', (e) => {
+  const d = e.target.dataset.etime;
+  if (d != null && S.editDays.has(Number(d))) S.editDays.set(Number(d), e.target.value);
+});
+$('edSave').addEventListener('click', async () => {
+  const name = $('edName').value.trim();
+  const grade = $('edGrade').value.trim();
+  if (!name || !grade) { toast('이름과 학년을 입력해 주세요'); return; }
+  const id = S.editing || uid('stu');
+  const prev = S.students.get(id);
+  if (!prev && [...S.students.values()].some(s => s.name === name && s.status !== 'inactive')
+      && !confirm(`이미 '${name}' 학생이 있어요. 동명이인으로 새로 등록할까요?`)) return;
+  const stu = {
+    id, name, grade,
+    status: $('edStatus').value, bus:$('edBus').checked,
+    memo: $('edMemo').value.trim(),
+    schedule: DOW_ORDER.filter(d => S.editDays.has(d)).map(d => ({ dow: d, time: TIME_RE.test(S.editDays.get(d)) ? S.editDays.get(d) : '' })),
+    createdAt: prev?.createdAt || Date.now(),
+    updatedAt: Date.now(),
+  };
+  try {
+    await writeOne('students', stu);
+  } catch (err) { toast('저장 실패: ' + err.message); return; }
+  S.students.set(id, stu);
+  closeSheet('editSheet');
+  toast(prev ? '수정했어요' : '등록했어요');
+  render();
+  if ($('detailSheet').classList.contains('open') && S.dt.sid === id) renderDetail();
+});
+$('edDelete').addEventListener('click', async () => {
+  const id = S.editing;
+  const stu = S.students.get(id);
+  if (!stu) return;
+  const hasLogs = [...S.logs.values()].some(l => l.studentId === id);
+  const hasConsults = [...S.consults.values()].some(c => c.studentId === id);
+  if (hasLogs || hasConsults) {
+    alert('수업·상담 기록이 있는 학생은 삭제할 수 없어요.\n상태를 \'퇴원\'으로 바꾸면 목록에서 숨겨지고 기록은 보존돼요.');
+    return;
+  }
+  if (!confirm(`'${stu.name}' 학생을 삭제할까요?`)) return;
+  await deleteOne('students', id);
+  S.students.delete(id);
+  closeSheet('editSheet');
+  closeSheet('detailSheet');
+  render();
+  toast('삭제했어요');
+});
+
+/* ================= 학생 상세 ================= */
+function openDetail(sid) {
+  flush();
+  S.dt.opts={test:true,attitude:true,note:false,consult:false};
+  S.dt.sid = sid;
+  S.dt.tab = 'log';
+  S.dt.filter = 'all';
+  const n = new Date();
+  S.dt.ym = { y: n.getFullYear(), m: n.getMonth() };
+  S.dt.consultFormOpen = false;
+  S.dt.consultEdit = null;
+  renderDetail();
+  openSheet('detailSheet');
+  $('detailSheet').querySelector('.sheet').scrollTop = 0;
+}
+function renderDetail() {
+  const s = S.students.get(S.dt.sid);
+  if (!s) return;
+  $('dtTitle').textContent = `${s.name} (${s.grade})`;
+  $('dtSub').textContent = [STATUS[s.status], scheduleLabel(s) || '요일 미지정', s.memo].filter(Boolean).join(' · ');
+  document.querySelectorAll('[data-dtab]').forEach(b => b.classList.toggle('active', b.dataset.dtab === S.dt.tab));
+  if (S.dt.tab === 'log') renderDetailLogs(s);
+  else if (S.dt.tab === 'consult') renderDetailConsults(s);
+  else renderDetailReport(s);
+}
+function logLines(l) {
+  const out = [];
+  const top = [];
+  if(l.arrival) out.push(`<div class="tl-line">${l.arrival} 등원${l.leave?' · '+l.leave+(l.overnight?' (+1)':'')+' 하원 · '+spanText(elapsed(l)):''}</div>`);
+  if(l.bus)top.push(van);
+  if (l.kind === 'makeup') top.push('<span class="badge makeup">보강</span>');
+  if (l.attendance) top.push(`<span class="badge">${ATT[l.attendance]}</span>`);
+  if (l.attendance!=='absent' && l.hwStatus) { const r = hwRateOf(l); top.push(`<span class="badge">숙제 ${HW[l.hwStatus]}${l.hwStatus === 'partial' && r != null ? ' ' + r + '%' : ''}</span>`); }
+  if (l.attendance!=='absent' && l.attitude) top.push(`<span class="badge" style="color:#b45309">${'★'.repeat(l.attitude)}</span>`);
+  if (l.attendance!=='absent' && l.progress) out.push(`<div class="tl-line">진도: ${esc(l.progress)}</div>`);
+  if (l.attendance!=='absent' && l.hwGiven) out.push(`<div class="tl-line">숙제 부여: ${esc(l.hwGiven)}</div>`);
+  if (l.attendance!=='absent' && l.tests.length) out.push(`<div class="tl-line">테스트: ${l.tests.map(esc).join(', ')}</div>`);
+  if (l.tags.length) out.push(`<div class="tl-line">태그: ${l.tags.map(esc).join(', ')}</div>`);
+  if (l.note) out.push(`<div class="tl-memo">${esc(l.note)}</div>`);
+  return { top: top.join(' '), body: out.join('') };
+}
+function renderDetailLogs(s) {
+  const f = S.dt.filter;
+  const logs = [...S.logs.values()].filter(l => l.studentId === s.id).filter(l => {
+    if (f === 'note') return l.tags.length || String(l.note).trim();
+    if(l.attendance==='absent'&&(f==='hw'||f==='test'))return false;
+    if (f === 'hw') return l.hwStatus === 'partial' || l.hwStatus === 'missing';
+    if (f === 'test') return l.tests.length;
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date));
+  const chips = [['all','전체'],['note','특이사항'],['hw','숙제 미흡·미제출'],['test','테스트']];
+  $('dtBody').innerHTML = `
+    <div class="chip-row">${chips.map(([k, t]) => `<button class="chip ${f === k ? 'active' : ''}" data-dfilter="${k}">${t}</button>`).join('')}</div>
+    ${logs.length ? logs.map(l => { const x = logLines(l); return `
+      <button class="tl-item" data-jump="${l.date}">
+        <div class="tl-top"><b>${dateLabel(l.date)}</b><span>${x.top}</span></div>${x.body}
+      </button>`; }).join('') : '<div class="empty">기록이 없어요.</div>'}`;
+}
+function renderDetailConsults(s) {
+  const list = [...S.consults.values()].filter(c => c.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const ed = S.dt.consultEdit ? S.consults.get(S.dt.consultEdit) : null;
+  const form = (S.dt.consultFormOpen || ed) ? `
+    <div class="card" style="background:#f9fafb">
+      <div class="row">
+        <input type="date" class="input" id="csDate" value="${ed ? ed.date : today()}">
+        <select class="select" id="csMethod" style="width:110px">${METHODS.map(m => `<option ${ed?.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      </div>
+      <textarea class="textarea" id="csContent" style="margin-top:8px;min-height:100px" placeholder="상담 내용">${esc(ed?.content || '')}</textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" data-cs="cancel" style="flex:1">취소</button>
+        <button class="btn primary" data-cs="save" style="flex:2">${ed ? '수정 저장' : '저장'}</button>
+      </div>
+    </div>` : `<button class="btn primary block" data-cs="new">+ 상담 기록 추가</button>`;
+  $('dtBody').innerHTML = form + (list.length ? list.map(c => `
+    <div class="tl-item">
+      <div class="tl-top"><b>${dateLabel(c.date)}</b><span class="badge">${esc(c.method)}</span></div>
+      <div class="tl-memo">${esc(c.content)}</div>
+      <div class="card-foot" style="margin-top:6px">
+        <button class="link" data-cs="edit" data-id="${esc(c.id)}">수정</button>
+        <button class="link danger" data-cs="del" data-id="${esc(c.id)}">삭제</button>
+      </div>
+    </div>`).join('') : '<div class="empty">상담 기록이 없어요.</div>');
+}
+
+/* ---- 월간 리포트 ---- */
+function monthLogs(sid, y, m) {
+  const pre = `${y}-${pad(m + 1)}-`;
+  return [...S.logs.values()].filter(l => l.studentId === sid && l.date.startsWith(pre)).sort((a, b) => a.date.localeCompare(b.date));
+}
+function buildReport(s, y, m, opts) {
+  const logs = monthLogs(s.id, y, m);
+  const pre = `${y}-${pad(m + 1)}-`;
+  const att = { present:0, late:0, absent:0 };
+  let makeup = 0;
+  logs.forEach(l => { if (l.attendance) att[l.attendance]++; if (l.kind === 'makeup' && l.attendance && l.attendance !== 'absent') makeup++; });
+  const classes=logs.filter(isClass);
+  const hwLogs = classes.filter(l => ['done','partial','missing'].includes(l.hwStatus));
+  const rates = hwLogs.map(hwRateOf).filter(r => r != null);
+  const hwCnt = { done:0, partial:0, missing:0 };
+  hwLogs.forEach(l => hwCnt[l.hwStatus]++);
+  const prog = classes.filter(l => String(l.progress).trim());
+  const tests = classes.flatMap(l => l.tests.map(t => `${shortDate(l.date)} ${t}`));
+  const atts = classes.filter(l => l.attitude).map(l => l.attitude);
+  const attAvg = atts.length ? atts.reduce((a, b) => a + b, 0) / atts.length : null;
+  const notes = logs.filter(l => l.tags.length || String(l.note).trim())
+    .map(l => `${shortDate(l.date)} ${[l.tags.join(', '), String(l.note).trim().replace(/\s*\n\s*/g, ' ')].filter(Boolean).join(' / ')}`);
+  const consults = [...S.consults.values()].filter(c => c.studentId === s.id && c.date.startsWith(pre))
+    .sort((a, b) => a.date.localeCompare(b.date)).map(c => `${shortDate(c.date)} (${c.method}) ${c.content.trim().replace(/\s*\n\s*/g, ' ')}`);
+
+  const total = att.present + att.late + att.absent;
+  const L = [];
+  L.push(`[${s.name} 학생 ${m + 1}월 학습 리포트]`);
+  L.push('');
+  L.push(`■ 출결: 수업 ${total}회 — 출석 ${att.present} · 지각 ${att.late} · 결석 ${att.absent}${makeup ? ` (보강 ${makeup}회 포함)` : ''}`);
+  const durations=classes.filter(l=>l.leave&&l.arrival).map(l=>elapsed(l)).filter(n=>n!=null);
+  if(durations.length){
+    const sum=durations.reduce((a,b)=>a+b,0);
+    L.push(`■ 수업 시간: 총 ${spanText(sum)} · 평균 ${spanText(Math.round(sum/durations.length))} (등하원 기록 ${durations.length}/${classes.length}회 기준)`);
+  }
+  if (hwLogs.length) {
+    L.push(`■ 숙제: ${rates.length ? `평균 완료율 ${Math.round(rates.reduce((a, b) => a + b, 0) / rates.length)}%${rates.length<hwLogs.length?' · '+rates.length+'/'+hwLogs.length+'회 기준, 비율 미입력 '+(hwLogs.length-rates.length)+'회':''}` : '완료율 미기록'} (완료 ${hwCnt.done} · 미흡 ${hwCnt.partial} · 미제출 ${hwCnt.missing})`);
+  } else L.push('■ 숙제: 기록 없음');
+  if (prog.length === 1) L.push(`■ 진도: ${prog[0].progress}`);
+  else if (prog.length > 1) L.push(`■ 진도: ${prog[0].progress} → ${prog[prog.length - 1].progress}`);
+  if (opts.test && tests.length) { L.push('■ 테스트'); tests.forEach(t => L.push(`  - ${t}`)); }
+  if (opts.attitude && attAvg != null) {
+    const r = Math.round(attAvg);
+    L.push(`■ 수업 태도: ${'★'.repeat(r)}${'☆'.repeat(5 - r)} (평균 ${attAvg.toFixed(1)}/5)`);
+  }
+  if (opts.note && notes.length) { L.push('■ 특이사항'); notes.forEach(t => L.push(`  - ${t}`)); }
+  if (opts.consult && consults.length) { L.push('■ 상담'); consults.forEach(t => L.push(`  - ${t}`)); }
+  L.push('');
+  L.push('■ 선생님 한마디: ');
+  return { text: L.join('\n'), total, logs: logs.length };
+}
+function renderDetailReport(s) {
+  const { y, m } = S.dt.ym;
+  const o = S.dt.opts;
+  const r = buildReport(s, y, m, o);
+  const opt = (k, t) => `<button class="chip soft ${o[k] ? 'active' : ''}" data-ropt="${k}">${o[k] ? '✓ ' : ''}${t}</button>`;
+  $('dtBody').innerHTML = `
+    <div class="cal-head">
+      <button class="icon-btn" data-rmonth="-1">‹</button>
+      <strong>${y}년 ${m + 1}월</strong>
+      <button class="icon-btn" data-rmonth="1">›</button>
+    </div>
+    <div class="check-row">${opt('test','테스트')}${opt('attitude','태도')}${opt('note','특이사항')}${opt('consult','상담')}</div>
+    ${r.logs ? '' : '<div class="note-sm">이 달에는 수업 기록이 없어요.</div>'}
+    <textarea class="textarea report-text" id="reportText">${esc(r.text)}</textarea>
+    <div class="note-sm">문장은 자유롭게 고쳐도 돼요. 항목 버튼을 누르거나 달을 바꾸면 다시 만들어져요.</div>
+    <div class="row">
+      <button class="btn" style="flex:1" data-rshare="1">공유</button>
+      <button class="btn primary" style="flex:2" data-rcopy="1">복사하기</button>
+    </div>`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+    return ok;
+  }
+}
+
+$('detailSheet').addEventListener('click', async (e) => {
+  const t = e.target;
+  const dtab = t.closest('[data-dtab]');
+  if (dtab) { S.dt.tab = dtab.dataset.dtab; renderDetail(); return; }
+  const df = t.closest('[data-dfilter]');
+  if (df) { S.dt.filter = df.dataset.dfilter; renderDetail(); return; }
+  const jump = t.closest('[data-jump]');
+  if (jump) {
+    closeSheet('detailSheet');
+    S.date = jump.dataset.jump;
+    S.renderedDate = null;
+    switchTab('today');openSession(S.dt.sid);
+    return;
+  }
+  const rm = t.closest('[data-rmonth]');
+  if (rm) {
+    let { y, m } = S.dt.ym;
+    m += Number(rm.dataset.rmonth);
+    if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+    S.dt.ym = { y, m };
+    renderDetail();
+    return;
+  }
+  const ro = t.closest('[data-ropt]');
+  if (ro) { S.dt.opts[ro.dataset.ropt] = !S.dt.opts[ro.dataset.ropt]; renderDetail(); return; }
+  if(t.closest('[data-rcopy],[data-rshare]') && (S.dt.opts.note||S.dt.opts.consult) &&
+     !confirm(S.students.get(S.dt.sid).name+' 학생 리포트에 '+[S.dt.opts.note?'특이사항':'',S.dt.opts.consult?'상담':''].filter(Boolean).join('·')+' 포함을 선택했어요. 내용을 확인했나요?'))return;
+  if (t.closest('[data-rcopy]')) {
+    toast(await copyText($('reportText').value) ? '복사했어요. 카톡에 붙여넣기 하세요' : '복사에 실패했어요. 글자를 길게 눌러 복사해 주세요');
+    return;
+  }
+  if (t.closest('[data-rshare]')) {
+    if (navigator.share) { try { await navigator.share({ text: $('reportText').value }); } catch {} }
+    else toast('이 브라우저는 공유를 지원하지 않아요. 복사하기를 써주세요');
+    return;
+  }
+  const cs = t.closest('[data-cs]');
+  if (cs) {
+    const act = cs.dataset.cs;
+    if (act === 'new') { S.dt.consultFormOpen = true; S.dt.consultEdit = null; renderDetail(); $('csContent')?.focus(); }
+    else if (act === 'cancel') { S.dt.consultFormOpen = false; S.dt.consultEdit = null; renderDetail(); }
+    else if (act === 'edit') { S.dt.consultEdit = cs.dataset.id; renderDetail(); }
+    else if (act === 'del') {
+      if (!confirm('이 상담 기록을 삭제할까요?')) return;
+      await deleteOne('consults', cs.dataset.id);
+      S.consults.delete(cs.dataset.id);
+      renderDetail();
+    } else if (act === 'save') {
+      const content = $('csContent').value.trim();
+      const date = $('csDate').value;
+      if (!content) { toast('상담 내용을 입력해 주세요'); return; }
+      if (!DATE_RE.test(date)) { toast('날짜를 확인해 주세요'); return; }
+      const prev = S.dt.consultEdit ? S.consults.get(S.dt.consultEdit) : null;
+      const c = { id: prev?.id || uid('cs'), studentId: S.dt.sid, date, method: $('csMethod').value, content,
+        createdAt: prev?.createdAt || Date.now(), updatedAt: Date.now() };
+      try { await writeOne('consults', c); } catch (err) { toast('저장 실패: ' + err.message); return; }
+      S.consults.set(c.id, c);
+      S.dt.consultFormOpen = false; S.dt.consultEdit = null;
+      renderDetail();
+      toast('상담 기록을 저장했어요');
+    }
+  }
+});
+$('dtEdit').addEventListener('click', () => { const s = S.students.get(S.dt.sid); if (s) openEditor(s); });
+
+/* ================= 조회 탭 ================= */
+function renderCalendar() {
+  const { y, m } = S.cal;
+  if(!S.cal.sel.startsWith(y+'-'+pad(m+1)+'-')) S.cal.sel=fmt(new Date(y,m,1));
+  $('calLabel').textContent = `${y}년 ${m + 1}월`;
+  const first = new Date(y, m, 1).getDay();
+  const last = new Date(y, m + 1, 0).getDate();
+  const has = new Set([...S.logs.values()].map(l => l.date));
+  const td = today();
+  let h = DOW.map(d => `<div class="cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < first; i++) h += '<div></div>';
+  for (let d = 1; d <= last; d++) {
+    const ds = `${y}-${pad(m + 1)}-${pad(d)}`;
+    h += `<button class="cal-cell ${ds === S.cal.sel ? 'sel' : ''} ${ds === td ? 'today' : ''}" data-cd="${ds}"><span>${d}</span>${has.has(ds) ? '<span class="dot"></span>' : ''}</button>`;
+  }
+  $('calGrid').innerHTML = h;
+  $('calSelLabel').textContent = dateLabel(S.cal.sel);
+  const logs = [...S.logs.values()].filter(l => l.date === S.cal.sel)
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  $('calDayList').innerHTML = logs.length ? logs.map(l => {
+    const s = S.students.get(l.studentId);
+    const x = logLines(l);
+    return `<button class="tl-item" data-cjump="${l.date}" data-student="${esc(l.studentId)}">
+      <div class="tl-top"><b>${l.time ? `<span class="badge time">${esc(l.time)}</span> ` : ''}${esc(s?.name || '?')} <span class="badge">${esc(s?.grade || '')}</span></b><span>${x.top}</span></div>${x.body}
+    </button>`;
+  }).join('') : '<div class="empty">이 날짜에 저장된 기록이 없어요.</div>';
+}
+$('calGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cd]');
+  if (!b) return;
+  S.cal.sel = b.dataset.cd;
+  renderCalendar();
+});
+$('calPrev').addEventListener('click', () => { if (S.cal.m === 0) { S.cal.m = 11; S.cal.y--; } else S.cal.m--; renderCalendar(); });
+$('calNext').addEventListener('click', () => { if (S.cal.m === 11) { S.cal.m = 0; S.cal.y++; } else S.cal.m++; renderCalendar(); });
+function jumpToDate(d) { S.date = d; S.renderedDate = null; switchTab('today'); }
+$('calGoBtn').addEventListener('click', () => jumpToDate(S.cal.sel));
+$('calDayList').addEventListener('click', (e) => { const b = e.target.closest('[data-cjump]'); if (b) {jumpToDate(b.dataset.cjump);openSession(b.dataset.student);} });
+
+/* ================= 관리 탭 ================= */
+let persistState = null;
+function renderManage() {
+  $('statActive').textContent = `${[...S.students.values()].filter(s => s.status === 'active').length}명`;
+  $('statLogs').textContent = `${S.logs.size}건`;
+  $('statConsults').textContent = `${S.consults.size}건`;
+  $('statPersist').textContent = persistState == null ? '확인 불가' : persistState ? '켜짐 ✓' : '꺼짐 (백업 필수)';
+  $('lastBackupText').textContent = S.meta.lastBackupAt
+    ? `${new Date(S.meta.lastBackupAt).toLocaleString('ko-KR')} (이후 변경 ${S.meta.changes}건)` : '없음';
+  const u = S.meta.restoreUndo;
+  $('undoRestoreBtn').classList.toggle('hidden', !u);
+  if (u) $('undoRestoreBtn').textContent = `복원 되돌리기 (${new Date(u.at).toLocaleString('ko-KR')} 복원 전 상태로)`;
+  $('tagManageList').innerHTML = S.meta.tags.length ? S.meta.tags.map(t =>
+    `<span class="test-chip">${esc(t)}<button data-deltag="${esc(t)}" aria-label="삭제">✕</button></span>`).join('')
+    : '<span class="note-sm">태그가 없어요.</span>';
+}
+function updateBackupBanner() {
+  const b = $('backupBanner');
+  if (!S.logs.size&&!S.students.size&&!S.consults.size) { b.classList.remove('show'); return; }
+  const last = S.meta.lastBackupAt;
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  let msg = '';
+  if (!last) msg = '아직 백업한 적이 없어요';
+  else if (days >= 3) msg = `마지막 백업 후 ${days}일 지났어요`;
+  else if (S.meta.changes >= 100) msg = `백업 후 변경이 ${S.meta.changes}건 쌓였어요`;
+  $('backupBannerText').textContent = msg;
+  b.classList.toggle('show', Boolean(msg));
+}
+function backupData() {
+  return {
+    app: APP_ID, version: 3, exportedAt: new Date().toISOString(),
+    students: [...S.students.values()],
+    logs: [...S.logs.values()].map(cleanLog),
+    consults: [...S.consults.values()],
+    tags: S.meta.tags,
+  };
+}
+async function markBackedUp() {
+  await setMeta('lastBackupAt', Date.now());
+  await setMeta('changes', 0);
+  updateBackupBanner();
+  renderManage();
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function backupDownload() {
+  await flush();
+  const json = JSON.stringify(backupData(), null, 1);
+  downloadBlob(new Blob([json], { type: 'application/json' }), `student_backup_${stamp()}.json`);
+  setTimeout(async () => {
+    if (confirm('백업 파일이 저장됐나요?\n화면 위·아래의 다운로드 완료 알림을 확인한 뒤 [확인]을 눌러주세요.\n저장되지 않았다면 [취소]를 누르고 "백업 파일 보내기"를 써보세요.')) {
+      await markBackedUp();
+      toast('백업 완료');
+    }
+  }, 1200);
+}
+async function backupShare() {
+  await flush();
+  const json = JSON.stringify(backupData(), null, 1);
+  const name = `student_backup_${stamp()}`;
+  const candidates = [
+    new File([json], `${name}.json`, { type: 'application/json' }),
+    new File([json], `${name}.txt`, { type: 'text/plain' }),
+  ];
+  const file = navigator.canShare ? candidates.find(f => navigator.canShare({ files: [f] })) : null;
+  if (!file) { toast('이 브라우저는 파일 보내기를 지원하지 않아요. 저장 버튼을 써주세요'); return; }
+  try {
+    await navigator.share({ files: [file], title: '학생관리 백업' });
+    await markBackedUp();
+    toast('백업 파일을 보냈어요');
+  } catch (e) {
+    if (e && e.name !== 'AbortError') toast('보내기 실패: ' + e.message);
+  }
+}
+
+function validateBackup(data) {
+  if (!data || typeof data !== 'object') throw new Error('백업 파일 형식이 아니에요');
+  if (!Array.isArray(data.students) || !Array.isArray(data.logs)) throw new Error('학생·기록 목록이 없는 파일이에요');
+  if(data.app && data.app!==APP_ID)throw new Error('다른 앱의 백업이에요');
+  if(data.version!=null && ![1,2,3].includes(Number(data.version)))throw new Error('지원하지 않는 백업 버전이에요');
+  const validDay=v=>typeof v==='string'&&DATE_RE.test(v)&&fmt(parse(v))===v;
+  const str = (v) => typeof v === 'string' ? v : (v == null ? '' : String(v));
+  const students = data.students.map((s, i) => {
+    if (!s || typeof s.id !== 'string' || !s.id || typeof s.name !== 'string' || !s.name.trim())
+      throw new Error(`학생 ${i + 1}번째 항목이 올바르지 않아요`);
+    return {
+      id: s.id, name: s.name.trim(), grade: str(s.grade), bus:s.bus===true,
+      status: Object.prototype.hasOwnProperty.call(STATUS,s.status) ? s.status : 'active',
+      memo: str(s.memo),
+      schedule: (Array.isArray(s.schedule) ? s.schedule : [])
+        .filter(x => x && Number.isInteger(x.dow) && x.dow >= 0 && x.dow <= 6)
+        .map(x => ({ dow: x.dow, time: TIME_RE.test(x.time || '') ? x.time : '' })),
+      createdAt: Number(s.createdAt) || Date.now(), updatedAt: Number(s.updatedAt) || Date.now(),
+    };
+  });
+  const ids = new Set(students.map(s => s.id));
+  if (ids.size !== students.length) throw new Error('학생 ID가 중복된 파일이에요');
+  const logMap = new Map();
+  data.logs.forEach((l, i) => {
+    if (!l || !validDay(l.date) || !ids.has(l.studentId))
+      throw new Error(`수업 기록 ${i + 1}번째 항목이 올바르지 않아요`);
+    const id = `${l.date}_${l.studentId}`;
+    if(logMap.has(id))throw new Error('같은 날짜에 같은 학생의 기록이 두 건 있어요. 백업을 확인해 주세요');
+    const arrival=l.arrival??'',leave=l.leave??'',overnight=l.overnight===true;
+    if(typeof arrival!=='string'||typeof leave!=='string'||(arrival&&(!TIME_RE.test(arrival)||!isClass(l)))||
+       (leave&&(!TIME_RE.test(leave)||!arrival))||(overnight?(!leave||leave>=arrival):(leave&&leave<arrival)))
+      throw new Error(`수업 기록 ${i+1}의 등하원 시간을 확인해 주세요`);
+    logMap.set(id, {
+      arrival,leave,overnight,bus:typeof l.bus==='boolean'?l.bus:null,
+      id, studentId: l.studentId, date: l.date,
+      kind: l.kind === 'makeup' ? 'makeup' : 'regular',
+      time: TIME_RE.test(l.time || '') ? l.time : '',
+      attendance: Object.prototype.hasOwnProperty.call(ATT,l.attendance) ? l.attendance : '',
+      hwStatus: Object.prototype.hasOwnProperty.call(HW,l.hwStatus) ? l.hwStatus : '',
+      hwRate: Number.isFinite(l.hwRate) ? Math.max(0, Math.min(100, l.hwRate)) : null,
+      hwGiven: str(l.hwGiven), progress: str(l.progress),
+      tests: Array.isArray(l.tests) ? l.tests.map(str).filter(Boolean) : [],
+      attitude: Number.isInteger(l.attitude) && l.attitude >= 0 && l.attitude <= 5 ? l.attitude : 0,
+      tags: Array.isArray(l.tags) ? l.tags.map(str).filter(Boolean) : [],
+      note: str(l.note),
+      createdAt: Number(l.createdAt) || Date.now(), updatedAt: Number(l.updatedAt) || Date.now(),
+    });
+  });
+  const consults = (Array.isArray(data.consults) ? data.consults : []).map((c, i) => {
+    if (!c || typeof c.id !== 'string' || !ids.has(c.studentId) || !validDay(c.date))
+      throw new Error(`상담 기록 ${i + 1}번째 항목이 올바르지 않아요`);
+    return { id: c.id, studentId: c.studentId, date: c.date, method: METHODS.includes(c.method) ? c.method : '기타',
+      content: str(c.content), createdAt: Number(c.createdAt) || Date.now(), updatedAt: Number(c.updatedAt) || Date.now() };
+  });
+  if(new Set(consults.map(c=>c.id)).size!==consults.length)throw new Error('상담 기록 ID가 중복돼요');
+  const tags = Array.isArray(data.tags) ? data.tags.map(str).filter(Boolean) : [...DEFAULT_TAGS];
+  return { students, logs: [...logMap.values()], consults, tags };
+}
+/* 한 트랜잭션: 중간에 하나라도 실패하면 전체 취소 → 기존 데이터 보존 */
+function replaceAll(d, undoSnapshot, meta={}) {
+  return enqueue(async () => {
+    const tx = db.transaction(['students','logs','consults','meta'], 'readwrite');
+    const done = txDone(tx);
+    try {
+      const st = tx.objectStore('students'), lg = tx.objectStore('logs'), cs = tx.objectStore('consults'), mt = tx.objectStore('meta');
+      st.clear(); lg.clear(); cs.clear();
+      d.students.forEach(x => st.put(x));
+      d.logs.forEach(x => lg.put(x));
+      d.consults.forEach(x => cs.put(x));
+      mt.put({ key:'tags', value: d.tags });
+      mt.put({key:'changes',value:meta.changes||0});
+      mt.put({key:'lastBackupAt',value:meta.lastBackupAt||null});
+      if (undoSnapshot) mt.put({ key:'restoreUndo', value: undoSnapshot });
+      else mt.delete('restoreUndo');
+    } catch (e) {
+      try { tx.abort(); } catch {}
+      await done.catch(() => {});
+      throw e;
+    }
+    await done;
+  });
+}
+$('restoreBtn').addEventListener('click', () => $('restoreInput').click());
+$('restoreInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    await flush();
+    if(S.dirty.size)throw new Error('저장되지 않은 변경이 있어요');
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { throw new Error('파일을 읽을 수 없어요 (JSON 형식이 아님)'); }
+    const d = validateBackup(data);
+    const when = data.exportedAt ? new Date(data.exportedAt).toLocaleString('ko-KR') : '알 수 없음';
+    if (!confirm(`백업 시각: ${when}\n학생 ${d.students.length}명 · 수업 기록 ${d.logs.length}건 · 상담 ${d.consults.length}건\n\n현재 데이터(학생 ${S.students.size}명 · 기록 ${S.logs.size}건)를 이 백업으로 바꿀까요?\n복원 직후에는 '복원 되돌리기'로 원래대로 돌릴 수 있어요.`)) return;
+    const at=Date.parse(data.exportedAt);
+    await replaceAll(d, { at: Date.now(), data: backupData(), changes:S.meta.changes, lastBackupAt:S.meta.lastBackupAt },{lastBackupAt:at>0&&at<=Date.now()?at:null});
+    S.moreOpen.clear();S.drafts.clear();
+    await loadAll();
+    S.renderedDate = null;
+    updateBackupBanner();
+    renderManage();
+    toast('복원했어요');
+  } catch (err) {
+    alert('복원하지 않았어요: ' + err.message + '\n기존 데이터는 그대로예요.');
+  }
+});
+$('undoRestoreBtn').addEventListener('click', async () => {
+  const u = S.meta.restoreUndo;
+  if (!u) return;
+  if (!confirm('복원하기 전 상태로 되돌릴까요?\n복원 후에 입력한 내용은 사라져요.')) return;
+  try {
+    await flush();
+    if(S.dirty.size)throw new Error('저장되지 않은 변경이 있어요');
+    await replaceAll(validateBackup(u.data), null,u);
+    S.moreOpen.clear();S.drafts.clear();
+    await loadAll();
+    S.renderedDate = null;
+    updateBackupBanner();
+    renderManage();
+    toast('되돌렸어요');
+  } catch (err) { alert('되돌리지 못했어요: ' + err.message); }
+});
+$('backupDownloadBtn').addEventListener('click', backupDownload);
+$('backupShareBtn').addEventListener('click', backupShare);
+$('bannerBackupBtn').addEventListener('click', () => switchTab('manage'));
+$('csvBtn').addEventListener('click', async () => {
+  await flush();
+  const rows = [['날짜','요일','예정 시각','등원','하원','수업 시간(분)','차량','이름','학년','구분','출결','숙제','완료율','진도','다음숙제','테스트','태도','태그','메모']];
+  [...S.logs.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '')).forEach(l => {
+    const s = S.students.get(l.studentId);
+    const learned=l.attendance!=='absent';
+    const r = learned?hwRateOf(l):null;
+    rows.push([l.date, DOW[parse(l.date).getDay()], l.time,l.arrival||'',l.leave?l.leave+(l.overnight?' (다음 날)':''):'',l.leave?elapsed(l):'',l.bus==null?'':l.bus?'이용':'미이용', s?.name || '', s?.grade || '', l.kind === 'makeup' ? '보강' : '정규',
+      ATT[l.attendance] || '', learned?HW[l.hwStatus]||'':'', r == null ? '' : r, learned?l.progress:'',learned?l.hwGiven:'',learned?l.tests.join(' / '):'',
+      learned?l.attitude||'':'', l.tags.join(' / '), l.note]);
+  });
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/^(?=\s*[=+@-])/,"'").replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `student_logs_${stamp()}.csv`);
+  toast('CSV 파일을 저장했어요');
+});
+$('addTagBtn').addEventListener('click', async () => {
+  const v = $('newTagInput').value.trim();
+  if (!v) return;
+  if (S.meta.tags.includes(v)) { toast('이미 있는 태그예요'); return; }
+  await setMeta('tags', [...S.meta.tags, v]);
+  $('newTagInput').value = '';
+  renderManage();
+});
+$('newTagInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('addTagBtn').click(); });
+$('tagManageList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-deltag]');
+  if (!b) return;
+  await setMeta('tags', S.meta.tags.filter(t => t !== b.dataset.deltag));
+  renderManage();
+});
+
+/* ================= 공용 ================= */
+function openSheet(id) {
+  dismissUndo();
+  $(id).classList.add('open');
+  document.body.style.overflow='hidden';
+  $(id).querySelector('.sheet').scrollTop=0;
+}
+function closeSheet(id) {
+  $(id).classList.remove('open');
+  if(id==='sessionSheet'){
+    $('sessionBody').textContent='';
+    sessionSid=null;
+    flush();
+    renderToday();
+  }
+  if (!document.querySelector('.sheet-bg.open')) {document.body.style.overflow = '';checkDayChange();}
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const active=['timeSheet','editSheet','sessionSheet','detailSheet','makeupSheet'].find(id=>$(id).classList.contains('open'));
+    if(active)closeSheet(active);
+  }
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeSheet(b.dataset.close)));
+document.querySelectorAll('.sheet-bg').forEach(bg => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheet(bg.id); }));
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+/* 앱을 내리거나 닫을 때 입력 중인 내용 즉시 저장 */
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState==='hidden')flush();
+  else {checkDayChange();tick();}
+});
+window.addEventListener('pagehide', () => flush());
+
+/* 날짜가 바뀌었는데 '오늘'을 보고 있었다면 새 오늘로 이동 */
+function checkDayChange() {
+  const t = today();
+  if(t===S.lastSeenToday)return;
+  if(document.querySelector('.sheet-bg.open')){if(S.tab==='today')renderToday();return;}
+  const wasToday = S.date === S.lastSeenToday;
+  if(S.cal.sel===S.lastSeenToday){
+    const d=parse(t);S.cal={y:d.getFullYear(),m:d.getMonth(),sel:t};
+    if(S.tab==='calendar')renderCalendar();
+  }
+  S.lastSeenToday = t;
+  if (wasToday) {
+    dismissUndo();
+    flush();
+    S.date = t;
+    if (S.tab === 'today') renderToday();
+    toast(`날짜가 바뀌어 ${dateLabel(t)}로 이동했어요`);
+  }else if(S.tab==='today')renderToday();
+}
+function scheduleClock(){
+  const d=new Date();
+  setTimeout(()=>{checkDayChange();tick();scheduleClock();},60020-d.getSeconds()*1000-d.getMilliseconds());
+}
+scheduleClock();
+
+async function init() {
+  try {
+    await openDB();
+    await loadAll();
+  } catch (e) {
+    document.body.innerHTML = `<div class="empty" style="padding:40px 20px">저장소를 열 수 없어요.<br>${esc(e && e.message || e)}<br><br>시크릿 모드라면 일반 모드로 열어주세요.</div>`;
+    return;
+  }
+  updateBackupBanner();
+  render();
+  if (navigator.storage && navigator.storage.persist) {
+    try {
+      persistState = await navigator.storage.persisted();
+      if (!persistState) persistState = await navigator.storage.persist();
+    } catch { persistState = null; }
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  if(S.tab==='manage')renderManage();
+}
+init();
+})();
+</script>
+</body>
+</html>
